@@ -211,7 +211,11 @@ fun AddTransactionScreen(vm: MainViewModel, nav: NavHostController, initialType:
             categoryId = it.id; if (it.essentialDefault) essential = true
         })
 
-        Picker(if (type == TxnType.TRANSFER) "From account" else "Account / payment method", activeAccounts,
+        if (type == TxnType.EXPENSE) SwitchRow(
+            "Already paid before I entered my balances", alreadyDeducted, { alreadyDeducted = it },
+            sub = if (alreadyDeducted) "Counts in the budget only — wallet and bank balances stay the same"
+            else "Turn on for old payments, so they aren't taken from your balances again")
+        if (!(type == TxnType.EXPENSE && alreadyDeducted)) Picker(if (type == TxnType.TRANSFER) "From account" else "Account / payment method", activeAccounts,
             activeAccounts.firstOrNull { it.id == accountId }, { a: AccountEntity -> a.name + " · " + AccountType.label(a.type) }, { accountId = it.id })
         if (type == TxnType.TRANSFER) {
             Picker("To account", activeAccounts.filter { it.id != accountId }, activeAccounts.firstOrNull { it.id == toAccountId },
@@ -233,9 +237,6 @@ fun AddTransactionScreen(vm: MainViewModel, nav: NavHostController, initialType:
             Text("Income never raises your spending limit.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
-        if (type == TxnType.EXPENSE && (alreadyDeducted || (existing == null && date.isBefore(Dates.today())))) SwitchRow(
-            "Spent before I entered my balances", alreadyDeducted, { alreadyDeducted = it },
-            sub = "Counts in the budget but doesn't reduce any account balance again")
         TextInput(if (type == TxnType.INCOME) "Source / client" else "Description or merchant", merchant, { merchant = it })
         if (recentMerchants.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             recentMerchants.forEach { m ->
@@ -273,7 +274,7 @@ fun AddTransactionScreen(vm: MainViewModel, nav: NavHostController, initialType:
             onClick = {
                 val d = dash
                 val isToday = date == Dates.today()
-                if (type == TxnType.EXPENSE && !emergency && isToday && d != null && existing == null &&
+                if (type == TxnType.EXPENSE && !emergency && !alreadyDeducted && isToday && d != null && existing == null &&
                     d.r.todayCounted + finalLkr > d.allowance) overDialog = true
                 else save(build())
             },
