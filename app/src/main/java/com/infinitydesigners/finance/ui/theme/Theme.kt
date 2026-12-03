@@ -6,7 +6,11 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import android.app.Activity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -17,9 +21,9 @@ import androidx.compose.ui.unit.sp
 import com.infinitydesigners.finance.core.AlertLevel
 
 object Brand {
-    val Emerald = Color(0xFF10B981)
+    val Emerald = Color(0xFF0E9F6E)
     val EmeraldDeep = Color(0xFF047857)
-    val Yellow = Color(0xFFEAB308)
+    val Yellow = Color(0xFFCA8A04)
     val Amber = Color(0xFFF59E0B)
     val Orange = Color(0xFFF97316)
     val Red = Color(0xFFEF4444)
@@ -29,6 +33,8 @@ object Brand {
     val CardHigh = Color(0xFF182131)
     val Muted = Color(0xFF8A96A8)
     val Gold = Color(0xFFD4AF37)
+    val HeroTop = Color(0xFF0F2A4A)
+    val HeroBottom = Color(0xFF1B4373)
 
     fun level(l: AlertLevel): Color = when (l) {
         AlertLevel.GREEN -> Emerald
@@ -54,14 +60,18 @@ private val Dark = darkColorScheme(
 )
 
 private val Light = lightColorScheme(
-    primary = Brand.EmeraldDeep, onPrimary = Color.White,
-    primaryContainer = Color(0xFFD1FAE5), onPrimaryContainer = Color(0xFF022C22),
-    secondary = Color(0xFF2C4A75), secondaryContainer = Color(0xFFDCE7F7),
-    tertiary = Color(0xFFB45309), error = Color(0xFFB91C1C),
-    background = Color(0xFFF6F7F9), surface = Color(0xFFF6F7F9),
-    surfaceContainer = Color.White, surfaceContainerHigh = Color(0xFFEEF1F5), surfaceContainerLow = Color(0xFFFBFCFD),
-    surfaceVariant = Color(0xFFE8ECF2), onSurfaceVariant = Color(0xFF5B6678),
-    outline = Color(0xFFCBD2DC), outlineVariant = Color(0xFFE2E7EE),
+    primary = Color(0xFF0F2A4A), onPrimary = Color.White,
+    primaryContainer = Color(0xFFE3EAF4), onPrimaryContainer = Color(0xFF0A1C33),
+    secondary = Color(0xFF0E9F6E), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFDDF5EC), onSecondaryContainer = Color(0xFF053B2B),
+    tertiary = Color(0xFFB7791F), error = Color(0xFFC62828),
+    background = Color(0xFFF3F5F9), onBackground = Color(0xFF0F1B2D),
+    surface = Color(0xFFF3F5F9), onSurface = Color(0xFF0F1B2D),
+    surfaceContainer = Color.White, surfaceContainerHigh = Color(0xFFF1F4F8), surfaceContainerLow = Color.White,
+    surfaceContainerLowest = Color.White, surfaceContainerHighest = Color(0xFFE6EBF2),
+    surfaceVariant = Color(0xFFE9EEF5), onSurfaceVariant = Color(0xFF5A6678),
+    outline = Color(0xFFCBD3DE), outlineVariant = Color(0xFFE6EBF2),
+    inversePrimary = Color(0xFF9DB8DA),
 )
 
 private val Type = Typography(
@@ -81,7 +91,15 @@ private val Type = Typography(
 
 @Composable
 fun InfinityTheme(mode: String, content: @Composable () -> Unit) {
-    val dark = when (mode) { "LIGHT" -> false; "SYSTEM" -> isSystemInDarkTheme(); else -> true }
+    val dark = when (mode) { "DARK" -> true; "SYSTEM" -> isSystemInDarkTheme(); else -> false }
+    val view = LocalView.current
+    if (!view.isInEditMode) SideEffect {
+        val window = (view.context as? Activity)?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+    }
     MaterialTheme(
         colorScheme = if (dark) Dark else Light,
         typography = Type,

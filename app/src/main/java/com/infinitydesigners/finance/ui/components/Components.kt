@@ -2,6 +2,7 @@ package com.infinitydesigners.finance.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -85,6 +86,7 @@ fun SectionCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.padding(18.dp)) {
             if (title != null || action != null) {
@@ -132,9 +134,9 @@ fun MiniStat(label: String, value: String, modifier: Modifier = Modifier, color:
 }
 
 @Composable
-fun BudgetRing(fraction: Float, color: Color, size: Dp = 210.dp, stroke: Dp = 16.dp, content: @Composable () -> Unit) {
+fun BudgetRing(fraction: Float, color: Color, size: Dp = 210.dp, stroke: Dp = 16.dp, trackColor: Color = Color.Unspecified, content: @Composable () -> Unit) {
     val anim by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(700), label = "ring")
-    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    val track = if (trackColor == Color.Unspecified) MaterialTheme.colorScheme.surfaceContainerHighest else trackColor
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
             val s = stroke.toPx()

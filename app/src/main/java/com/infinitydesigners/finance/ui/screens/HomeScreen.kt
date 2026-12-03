@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -163,36 +164,41 @@ private fun OverspendBanner(d: Dashboard) {
 
 @Composable
 private fun DailyCard(d: Dashboard) {
-    val color = Brand.level(d.level)
-    SectionCard {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (d.adaptiveMode) "ADAPTIVE DAILY ALLOWANCE" else "TODAY'S SPENDING ALLOWANCE",
-                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(10.dp))
-            val frac = if (d.allowance <= 0) (if (d.r.todayCounted > 0) 1f else 0f) else d.r.todayCounted.toFloat() / d.allowance
-            BudgetRing(frac, color) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(if (d.deficitToday > 0) "Over by" else "Remaining", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(money(if (d.deficitToday > 0) d.deficitToday else d.remainingToday, false),
-                        style = MaterialTheme.typography.displaySmall, color = color, textAlign = TextAlign.Center)
-                    Text("of ${money(d.allowance, false)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Spent today", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(money(d.r.todayCounted, false), style = MaterialTheme.typography.titleMedium)
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(if (d.adaptiveMode) "Strict limit" else "Adaptive", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(money(if (d.adaptiveMode) d.r.strictDaily else d.r.adaptiveDaily, false), style = MaterialTheme.typography.titleMedium)
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Days left", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("${d.r.daysRemainingInclToday}", style = MaterialTheme.typography.titleMedium)
-                }
+    val color = if (d.level == AlertLevel.GREEN) Color(0xFF34D399) else Brand.level(d.level)
+    val onHero = Color.White
+    val muted = Color.White.copy(alpha = 0.7f)
+    Column(
+        Modifier.fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Brand.HeroTop, Brand.HeroBottom)), RoundedCornerShape(24.dp))
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(if (d.adaptiveMode) "ADAPTIVE DAILY ALLOWANCE" else "TODAY'S SPENDING ALLOWANCE",
+            style = MaterialTheme.typography.labelMedium, color = muted)
+        Spacer(Modifier.height(12.dp))
+        val frac = if (d.allowance <= 0) (if (d.r.todayCounted > 0) 1f else 0f) else d.r.todayCounted.toFloat() / d.allowance
+        BudgetRing(frac, color, trackColor = Color.White.copy(alpha = 0.14f)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(if (d.deficitToday > 0) "Over by" else "Remaining", style = MaterialTheme.typography.labelMedium, color = muted)
+                Text(money(if (d.deficitToday > 0) d.deficitToday else d.remainingToday, false),
+                    style = MaterialTheme.typography.displaySmall, color = if (d.deficitToday > 0) color else onHero, textAlign = TextAlign.Center)
+                Text("of ${money(d.allowance, false)}", style = MaterialTheme.typography.bodyMedium, color = muted)
             }
         }
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            HeroStat("Spent today", money(d.r.todayCounted, false))
+            HeroStat(if (d.adaptiveMode) "Strict limit" else "Adaptive", money(if (d.adaptiveMode) d.r.strictDaily else d.r.adaptiveDaily, false))
+            HeroStat("Days left", "${d.r.daysRemainingInclToday}")
+        }
+    }
+}
+
+@Composable
+private fun HeroStat(label: String, value: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.7f))
+        Text(value, style = MaterialTheme.typography.titleMedium, color = Color.White)
     }
 }
 
