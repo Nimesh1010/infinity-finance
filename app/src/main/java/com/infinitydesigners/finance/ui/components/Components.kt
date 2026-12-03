@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.horizontalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -181,7 +181,7 @@ fun TextInput(label: String, value: String, onChange: (String) -> Unit, modifier
 fun <T> Picker(label: String, items: List<T>, selected: T?, itemLabel: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
     var isOpen by remember { mutableStateOf(false) }
     @Suppress("UNCHECKED_CAST")
-    val shown: String = if (selected == null && !items.contains(selected)) "" else itemLabel(selected as T)
+    val shown: String = if (selected == null && items.none { it == null }) "" else itemLabel(selected as T)
     Box(modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = shown, onValueChange = {}, readOnly = true, label = { Text(label) },
