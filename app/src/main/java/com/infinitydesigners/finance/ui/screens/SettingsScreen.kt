@@ -88,7 +88,7 @@ fun SettingsScreen(vm: MainViewModel, nav: NavHostController) {
             }
         }
         SectionCard(title = "Appearance") {
-            ChipRow(listOf("LIGHT", "DARK", "SYSTEM"), s.theme, { it.lowercase().replaceFirstChar { c -> c.uppercase() } }) { vm.setSetting(K.THEME, it) }
+            ChipRow(listOf("DARK", "LIGHT", "SYSTEM"), s.theme, { it.lowercase().replaceFirstChar { c -> c.uppercase() } }) { vm.setSetting(K.THEME, it) }
         }
         Text("Infinity Finance v1.0 · works fully offline · no ads, trackers or analytics. Never enter banking passwords, card PINs or OTPs here.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

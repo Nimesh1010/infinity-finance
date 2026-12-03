@@ -20,43 +20,72 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.infinitydesigners.finance.core.AlertLevel
 
+/** Obsidian & Emerald palette. */
 object Brand {
-    val Emerald = Color(0xFF0E9F6E)
-    val EmeraldDeep = Color(0xFF047857)
-    val Yellow = Color(0xFFCA8A04)
-    val Amber = Color(0xFFF59E0B)
-    val Orange = Color(0xFFF97316)
-    val Red = Color(0xFFEF4444)
-    val Navy = Color(0xFF0A192F)
-    val Charcoal = Color(0xFF07090D)
-    val Card = Color(0xFF111722)
-    val CardHigh = Color(0xFF182131)
-    val Muted = Color(0xFF8A96A8)
-    val Gold = Color(0xFFD4AF37)
-    val HeroTop = Color(0xFF0F2A4A)
-    val HeroBottom = Color(0xFF1B4373)
+    // Surfaces
+    val Obsidian = Color(0xFF090E14)      // main background
+    val Card = Color(0xFF111B28)          // card background
+    val Surface2 = Color(0xFF1C2938)      // secondary surface / secondary button
+    val Border = Color(0xFF263445)        // borders & dividers
+    val NavBg = Color(0xFF0D141E)
+
+    // Brand & accents
+    val Emerald = Color(0xFF10B981)       // primary, income, positive balance, safe
+    val Gold = Color(0xFFD4B478)          // champagne gold accent, fixed deposits
+    val Blue = Color(0xFF60A5FA)          // investments, money market
+    val Savings = Color(0xFF34D399)
+    val Expense = Color(0xFFEF4444)
+    val Orange = Color(0xFFF97316)        // emergency expenses
+
+    // Budget status
+    val Yellow = Color(0xFFEAB308)        // caution 50–74%
+    val Amber = Color(0xFFF59E0B)         // warning 75–89%
+    val Red = Color(0xFFEF4444)           // danger 90–99%
+    val Critical = Color(0xFFDC2626)      // 100%+ and destructive
+
+    // Alert backgrounds
+    val SuccessBg = Color(0xFF052E24)
+    val WarningBg = Color(0xFF352510)
+    val CriticalBg = Color(0xFF450A0A)
+
+    // Text
+    val TextPrimary = Color(0xFFF1F5F9)
+    val TextSecondary = Color(0xFF94A3B8)
+    val Muted = Color(0xFF64748B)
+
+    // Premium gradient
+    val HeroTop = Color(0xFF090E14)
+    val HeroBottom = Color(0xFF142638)
 
     fun level(l: AlertLevel): Color = when (l) {
         AlertLevel.GREEN -> Emerald
         AlertLevel.YELLOW -> Yellow
-        AlertLevel.ORANGE -> Orange
+        AlertLevel.ORANGE -> Amber
         AlertLevel.RED -> Red
-        AlertLevel.CRITICAL -> Color(0xFFDC2626)
+        AlertLevel.CRITICAL -> Critical
+    }
+
+    fun levelBg(l: AlertLevel): Color = when (l) {
+        AlertLevel.GREEN -> SuccessBg
+        AlertLevel.YELLOW, AlertLevel.ORANGE -> WarningBg
+        else -> CriticalBg
     }
 }
 
 private val Dark = darkColorScheme(
-    primary = Brand.Emerald, onPrimary = Color(0xFF00140D),
-    primaryContainer = Color(0xFF053B2B), onPrimaryContainer = Color(0xFFA7F3D0),
-    secondary = Color(0xFF7DA2D6), onSecondary = Color(0xFF051226),
-    secondaryContainer = Color(0xFF1A2B45), onSecondaryContainer = Color(0xFFD6E4FA),
-    tertiary = Brand.Amber, error = Brand.Red,
-    background = Brand.Charcoal, onBackground = Color(0xFFE6EAF0),
-    surface = Brand.Charcoal, onSurface = Color(0xFFE6EAF0),
-    surfaceVariant = Brand.CardHigh, onSurfaceVariant = Brand.Muted,
-    surfaceContainer = Brand.Card, surfaceContainerHigh = Brand.CardHigh, surfaceContainerLow = Color(0xFF0C1119),
-    surfaceContainerLowest = Color(0xFF000000), surfaceContainerHighest = Color(0xFF1F2A3D),
-    outline = Color(0xFF2A3547), outlineVariant = Color(0xFF1E2736),
+    primary = Brand.Emerald, onPrimary = Color(0xFF03251C),
+    primaryContainer = Brand.SuccessBg, onPrimaryContainer = Brand.Savings,
+    secondary = Brand.Gold, onSecondary = Color(0xFF2A2110),
+    secondaryContainer = Brand.Surface2, onSecondaryContainer = Brand.TextPrimary,
+    tertiary = Brand.Blue, onTertiary = Color(0xFF0B1B33),
+    error = Brand.Critical, onError = Color.White, errorContainer = Brand.CriticalBg, onErrorContainer = Color(0xFFFECACA),
+    background = Brand.Obsidian, onBackground = Brand.TextPrimary,
+    surface = Brand.Obsidian, onSurface = Brand.TextPrimary,
+    surfaceVariant = Brand.Surface2, onSurfaceVariant = Brand.TextSecondary,
+    surfaceContainer = Brand.Card, surfaceContainerHigh = Brand.Surface2, surfaceContainerLow = Brand.NavBg,
+    surfaceContainerLowest = Brand.Obsidian, surfaceContainerHighest = Brand.Border,
+    outline = Brand.Border, outlineVariant = Brand.Border,
+    inverseSurface = Brand.TextPrimary, inverseOnSurface = Brand.Obsidian, inversePrimary = Color(0xFF047857),
 )
 
 private val Light = lightColorScheme(
@@ -91,7 +120,7 @@ private val Type = Typography(
 
 @Composable
 fun InfinityTheme(mode: String, content: @Composable () -> Unit) {
-    val dark = when (mode) { "DARK" -> true; "SYSTEM" -> isSystemInDarkTheme(); else -> false }
+    val dark = when (mode) { "LIGHT" -> false; "SYSTEM" -> isSystemInDarkTheme(); else -> true }
     val view = LocalView.current
     if (!view.isInEditMode) SideEffect {
         val window = (view.context as? Activity)?.window ?: return@SideEffect

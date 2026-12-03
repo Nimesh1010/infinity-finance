@@ -78,12 +78,12 @@ fun InvestmentsScreen(vm: MainViewModel, nav: NavHostController) {
     val d = dash ?: return Loading()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MiniStat("Total invested", money(d.totalInvestments, false), Modifier.weight(1f))
+            MiniStat("Total invested", money(d.totalInvestments, false), Modifier.weight(1f), Brand.Blue)
             MiniStat("Est. returns", money(d.estimatedReturns, false), Modifier.weight(1f), Brand.Emerald)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MiniStat("Locked (FDs)", money(d.lockedInvestments, false), Modifier.weight(1f))
-            MiniStat("Money market", money(d.moneyMarketTotal, false), Modifier.weight(1f))
+            MiniStat("Locked (FDs)", money(d.lockedInvestments, false), Modifier.weight(1f), Brand.Gold)
+            MiniStat("Money market", money(d.moneyMarketTotal, false), Modifier.weight(1f), Brand.Blue)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AssistChip(onClick = { nav.go("editInvestment") }, label = { Text("+ Investment") })
@@ -117,10 +117,10 @@ fun InvestmentsScreen(vm: MainViewModel, nav: NavHostController) {
 private fun InvestmentCard(v: InvestmentView, onClick: () -> Unit) {
     SectionCard(Modifier.clickable(onClick = onClick), title = if (v.isFd) "Fixed deposit · ${v.inv.bank}" else "Money market · ${v.inv.bank}") {
         Text(v.inv.name, style = MaterialTheme.typography.titleMedium)
-        Text(money(v.currentValue), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Text(money(v.currentValue), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = if (v.isFd) Brand.Gold else Brand.Blue)
         Spacer(Modifier.height(6.dp))
         if (v.isFd) {
-            ProgressLine(v.progressPct, Brand.Emerald)
+            ProgressLine(v.progressPct, Brand.Gold)
             Spacer(Modifier.height(6.dp))
             StatRow("Matures", v.maturityDate?.let { Dates.fmt(it) } ?: "—", sub = "${v.daysLeft} days left")
             StatRow("Rate", "${Money.rateToString(v.inv.rate)}% p.a.")
@@ -535,7 +535,7 @@ fun WealthScreen(vm: MainViewModel, nav: NavHostController) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionCard(title = "Net worth") {
-            Text(money(d.netWorth), style = MaterialTheme.typography.headlineMedium, color = if (d.netWorth >= 0) Brand.Emerald else Brand.Red)
+            Text(money(d.netWorth), style = MaterialTheme.typography.headlineMedium, color = if (d.netWorth >= 0) Brand.Gold else Brand.Red)
             Spacer(Modifier.height(8.dp))
             StatRow("Bank accounts", money(byType[AccountType.BANK].orEmpty().sumOf { it.balance } + byType[AccountType.BUSINESS].orEmpty().sumOf { it.balance }))
             StatRow("Cash", money(byType[AccountType.CASH].orEmpty().sumOf { it.balance }))

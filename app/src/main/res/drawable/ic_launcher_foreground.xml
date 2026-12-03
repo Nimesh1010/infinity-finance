@@ -13,10 +13,10 @@
     <!-- growth arrow rising out of the right loop -->
     <path
         android:pathData="M62,70 L82,38"
-        android:strokeColor="#FFD4AF37"
+        android:strokeColor="#FFD4B478"
         android:strokeWidth="4.5"
         android:strokeLineCap="round" />
     <path
         android:pathData="M72.5,37.5 L83.5,35.5 L82.5,46.5 Z"
-        android:fillColor="#FFD4AF37" />
+        android:fillColor="#FFD4B478" />
 </vector>

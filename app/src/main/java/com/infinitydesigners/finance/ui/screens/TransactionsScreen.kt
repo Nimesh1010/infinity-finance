@@ -135,7 +135,8 @@ fun TxnRow(t: TxnEntity, cats: Map<Long, CategoryEntity>, accounts: Map<Long, Ac
     }.joinToString(" · ")
     val (sign, color) = when (t.type) {
         TxnType.INCOME, TxnType.REFUND -> "+" to Brand.Emerald
-        TxnType.EXPENSE -> "−" to (if (t.isEmergency) Brand.Orange else MaterialTheme.colorScheme.onSurface)
+        TxnType.EXPENSE -> "−" to (if (t.isEmergency) Brand.Orange else Brand.Expense)
+        TxnType.INVEST_OUT, TxnType.INVEST_IN -> "⇄ " to Brand.Blue
         else -> "⇄ " to MaterialTheme.colorScheme.onSurfaceVariant
     }
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {

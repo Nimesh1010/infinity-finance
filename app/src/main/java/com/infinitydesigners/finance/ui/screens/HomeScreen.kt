@@ -2,6 +2,7 @@ package com.infinitydesigners.finance.ui.screens
 
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -95,7 +96,7 @@ fun HomeScreen(vm: MainViewModel, nav: NavHostController) {
             StatRow("Normal spending (excl. emergencies)", money(d.normalSpentMonth))
             StatRow("Compulsory payments", money(d.plannedCompulsory), sub = "${money(d.paidCompulsory, false)} paid")
             StatRow("Outstanding payments", money(d.outstandingCompulsory), valueColor = if (d.overdueCount > 0) Brand.Red else Color.Unspecified)
-            StatRow("Emergency expenditure", money(d.r.emergencyMonth),
+            StatRow("Emergency expenditure", money(d.r.emergencyMonth), valueColor = Brand.Orange,
                 sub = if (d.budget.emergencyReserve > 0) "Reserve left ${money(d.r.reserveRemaining, false)}" else null)
             StatRow("Projected month-end", money(d.r.projectedMonthEnd, false),
                 valueColor = if (d.r.projectedMonthEnd > d.budget.limitAmount) Brand.Orange else Color.Unspecified)
@@ -105,9 +106,9 @@ fun HomeScreen(vm: MainViewModel, nav: NavHostController) {
             StatRow("Total income this month", money(d.incomeMonth))
             StatRow("Monthly cash flow", money(d.cashFlowMonth), valueColor = if (d.cashFlowMonth >= 0) Brand.Emerald else Brand.Red)
             StatRow("Available liquid funds", money(d.liquidFunds))
-            StatRow("Total investments", money(d.totalInvestments))
-            StatRow("Estimated investment returns", money(d.estimatedReturns), sub = "Estimates only — not available cash")
-            StatRow("Net worth", money(d.netWorth), bold = true)
+            StatRow("Total investments", money(d.totalInvestments), valueColor = Brand.Blue)
+            StatRow("Estimated investment returns", money(d.estimatedReturns), valueColor = Brand.Savings, sub = "Estimates only — not available cash")
+            StatRow("Net worth", money(d.netWorth), bold = true, valueColor = Brand.Gold)
             TextButton(onClick = { nav.go("wealth") }) { Text("Wealth & goals") }
         }
 
@@ -149,7 +150,7 @@ fun HomeScreen(vm: MainViewModel, nav: NavHostController) {
 @Composable
 private fun OverspendBanner(d: Dashboard) {
     Row(
-        Modifier.fillMaxWidth().background(Brand.Red.copy(alpha = 0.16f), RoundedCornerShape(16.dp)).padding(14.dp),
+        Modifier.fillMaxWidth().background(Brand.CriticalBg, RoundedCornerShape(16.dp)).border(1.dp, Brand.Critical.copy(alpha = 0.5f), RoundedCornerShape(16.dp)).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.Warning, null, tint = Brand.Red)
@@ -164,12 +165,13 @@ private fun OverspendBanner(d: Dashboard) {
 
 @Composable
 private fun DailyCard(d: Dashboard) {
-    val color = if (d.level == AlertLevel.GREEN) Color(0xFF34D399) else Brand.level(d.level)
-    val onHero = Color.White
-    val muted = Color.White.copy(alpha = 0.7f)
+    val color = Brand.level(d.level)
+    val onHero = Brand.TextPrimary
+    val muted = Brand.TextSecondary
     Column(
         Modifier.fillMaxWidth()
             .background(Brush.verticalGradient(listOf(Brand.HeroTop, Brand.HeroBottom)), RoundedCornerShape(24.dp))
+            .border(1.dp, Brand.Gold.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -177,7 +179,7 @@ private fun DailyCard(d: Dashboard) {
             style = MaterialTheme.typography.labelMedium, color = muted)
         Spacer(Modifier.height(12.dp))
         val frac = if (d.allowance <= 0) (if (d.r.todayCounted > 0) 1f else 0f) else d.r.todayCounted.toFloat() / d.allowance
-        BudgetRing(frac, color, trackColor = Color.White.copy(alpha = 0.14f)) {
+        BudgetRing(frac, color, trackColor = Brand.Border) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(if (d.deficitToday > 0) "Over by" else "Remaining", style = MaterialTheme.typography.labelMedium, color = muted)
                 Text(money(if (d.deficitToday > 0) d.deficitToday else d.remainingToday, false),
@@ -197,8 +199,8 @@ private fun DailyCard(d: Dashboard) {
 @Composable
 private fun HeroStat(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.7f))
-        Text(value, style = MaterialTheme.typography.titleMedium, color = Color.White)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Brand.TextSecondary)
+        Text(value, style = MaterialTheme.typography.titleMedium, color = Brand.Gold)
     }
 }
 

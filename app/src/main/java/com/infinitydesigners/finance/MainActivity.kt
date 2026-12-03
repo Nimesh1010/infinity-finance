@@ -45,7 +45,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             val settings by vm.settings.collectAsStateWithLifecycle()
             val s = settings
-            InfinityTheme(s?.theme ?: "LIGHT") {
+            InfinityTheme(s?.theme ?: "DARK") {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     when {
                         s == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }

@@ -31,7 +31,7 @@ class AppSettings(private val m: Map<String, String>) {
     val dailyAlerts get() = b(K.DAILY_ALERTS_ON, true)
     val monthlyAlerts get() = b(K.MONTHLY_ALERTS_ON, true)
     val vibrate get() = b(K.VIBRATE, true)
-    val theme get() = s(K.THEME, "LIGHT")
+    val theme get() = s(K.THEME, "DARK")
     val lockEnabled get() = b(K.LOCK_ON, false)
     val lockTimeoutSec get() = i(K.LOCK_TIMEOUT, 60)
     val blockScreenshots get() = b(K.BLOCK_SCREENSHOTS, false)

@@ -22,6 +22,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.ui.unit.dp
+import com.infinitydesigners.finance.ui.theme.Brand
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -102,7 +105,7 @@ fun AppRoot(vm: MainViewModel, activity: MainActivity) {
             )
         },
         bottomBar = {
-            if (isTab) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+            if (isTab) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 0.dp) {
                 tabs.forEach { t ->
                     NavigationBarItem(
                         selected = route == t.route,
@@ -113,6 +116,11 @@ fun AppRoot(vm: MainViewModel, activity: MainActivity) {
                             }
                         },
                         icon = { Icon(t.icon, t.label) }, label = { Text(t.label, maxLines = 1) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Brand.Emerald, selectedTextColor = Brand.Emerald,
+                            unselectedIconColor = Brand.Muted, unselectedTextColor = Brand.Muted,
+                            indicatorColor = Brand.Emerald.copy(alpha = 0.14f),
+                        ),
                     )
                 }
             }
@@ -120,7 +128,7 @@ fun AppRoot(vm: MainViewModel, activity: MainActivity) {
         floatingActionButton = {
             if (route == "home" || route == "transactions") FloatingActionButton(
                 onClick = { nav.go("add?type=EXPENSE") },
-                containerColor = MaterialTheme.colorScheme.primary,
+                containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
             ) { Icon(Icons.Filled.Add, "Add expense") }
         },
     ) { pad ->
