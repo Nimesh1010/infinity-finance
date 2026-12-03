@@ -37,21 +37,21 @@ import java.time.LocalDate
 /** First-run setup: every preset value is shown and editable before anything is saved. */
 @Composable
 fun SetupScreen(vm: MainViewModel) {
-    var budget by remember { mutableStateOf("100000") }
-    var reserve by remember { mutableStateOf("0") }
-    var usd by remember { mutableStateOf("337") }
-    var bank by remember { mutableStateOf("0") }
-    var cash by remember { mutableStateOf("0") }
-    var loan by remember { mutableStateOf("0") }
-    var fdBank by remember { mutableStateOf("Commercial Bank of Ceylon") }
-    var fdPrincipal by remember { mutableStateOf("2300000") }
-    var fdRate by remember { mutableStateOf("11.25") }
-    var fdStart by remember { mutableStateOf(LocalDate.of(2026, 11, 26)) }
-    var fdDays by remember { mutableStateOf("100") }
-    var fdWht by remember { mutableStateOf("0") }
-    var mmOpening by remember { mutableStateOf("100000") }
+    var budget by remember { mutableStateOf("") }
+    var reserve by remember { mutableStateOf("") }
+    var usd by remember { mutableStateOf("") }
+    var bank by remember { mutableStateOf("") }
+    var cash by remember { mutableStateOf("") }
+    var loan by remember { mutableStateOf("") }
+    var fdBank by remember { mutableStateOf("") }
+    var fdPrincipal by remember { mutableStateOf("") }
+    var fdRate by remember { mutableStateOf("") }
+    var fdStart by remember { mutableStateOf(LocalDate.now(Money.ZONE)) }
+    var fdDays by remember { mutableStateOf("") }
+    var fdWht by remember { mutableStateOf("") }
+    var mmOpening by remember { mutableStateOf("") }
     var mmRate by remember { mutableStateOf("") }
-    var mmMin by remember { mutableStateOf("100000") }
+    var mmMin by remember { mutableStateOf("") }
 
     val fdPreview = run {
         val p = Money.parse(fdPrincipal); val r = Money.parseRate(fdRate); val d = fdDays.toLongOrNull()
@@ -71,18 +71,18 @@ fun SetupScreen(vm: MainViewModel) {
             Spacer(Modifier.height(8.dp))
             MoneyField("Emergency reserve inside the budget (LKR, optional)", reserve, { reserve = it })
             Spacer(Modifier.height(8.dp))
-            MoneyField("USD exchange rate (LKR per USD, 03 Dec 2026)", usd, { usd = it })
-            Text("Compulsory payments added: Internet 7,500 · ChatGPT USD 20 · Claude AI USD 20 · Google Drive 250 · Loan 22,000",
+            MoneyField("USD exchange rate (LKR per USD, optional)", usd, { usd = it })
+            Text("Add your monthly bills and subscriptions later in Budget › Monthly Commitments.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
         }
         SectionCard(title = "Opening balances") {
-            MoneyField("Commercial Bank savings (LKR)", bank, { bank = it })
+            MoneyField("Bank account balance (LKR)", bank, { bank = it })
             Spacer(Modifier.height(8.dp))
             MoneyField("Cash wallet (LKR)", cash, { cash = it })
             Spacer(Modifier.height(8.dp))
             MoneyField("Loan outstanding (LKR, 0 to skip)", loan, { loan = it })
         }
-        SectionCard(title = "Investment A — Fixed deposit") {
+        SectionCard(title = "Fixed deposit (optional — leave blank to skip)") {
             TextInput("Bank", fdBank, { fdBank = it })
             Spacer(Modifier.height(8.dp))
             MoneyField("Principal (LKR)", fdPrincipal, { fdPrincipal = it })
@@ -102,7 +102,7 @@ fun SetupScreen(vm: MainViewModel) {
                 StatRow("Expected maturity date", Dates.fmt(fdPreview.maturityDate))
             }
         }
-        SectionCard(title = "Investment B — Money market") {
+        SectionCard(title = "Money market (optional — leave blank to skip)") {
             MoneyField("Opening investment (LKR)", mmOpening, { mmOpening = it })
             Spacer(Modifier.height(8.dp))
             MoneyField("Annual interest rate (enter current bank rate)", mmRate, { mmRate = it }, suffix = "%")
@@ -110,14 +110,15 @@ fun SetupScreen(vm: MainViewModel) {
             MoneyField("Minimum interest-earning balance (LKR)", mmMin, { mmMin = it })
         }
         Button(
+            enabled = (Money.parse(budget) ?: 0L) > 0,
             onClick = {
                 val input = SetupInput(
-                    budget = Money.parse(budget) ?: Money.major(100_000),
-                    usdRate = Money.parseRate(usd) ?: Money.parseRate("337")!!,
+                    budget = Money.parse(budget) ?: 0L,
+                    usdRate = Money.parseRate(usd) ?: 0L,
                     bankOpening = Money.parse(bank) ?: 0, cashOpening = Money.parse(cash) ?: 0,
-                    loanOutstanding = Money.parse(loan) ?: 0, fdBank = fdBank.ifBlank { "Commercial Bank of Ceylon" },
+                    loanOutstanding = Money.parse(loan) ?: 0, fdBank = fdBank.ifBlank { "Bank" },
                     fdPrincipal = Money.parse(fdPrincipal) ?: 0, fdRate = Money.parseRate(fdRate) ?: 0,
-                    fdStart = fdStart, fdDays = fdDays.toLongOrNull() ?: 100, fdWht = Money.parseRate(fdWht) ?: 0,
+                    fdStart = fdStart, fdDays = fdDays.toLongOrNull() ?: 0L, fdWht = Money.parseRate(fdWht) ?: 0,
                     mmOpening = Money.parse(mmOpening) ?: 0, mmRate = Money.parseRate(mmRate) ?: 0,
                     mmMinimum = Money.parse(mmMin) ?: 0, emergencyReserve = Money.parse(reserve) ?: 0,
                 )

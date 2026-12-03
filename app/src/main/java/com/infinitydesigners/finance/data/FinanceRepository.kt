@@ -64,7 +64,7 @@ class FinanceRepository(private val context: Context, db: AppDatabase) {
         val today = Dates.today()
         val todayDay = today.toEpochDay()
 
-        val bank = dao.upsertAccount(AccountEntity(name = "Commercial Bank savings", type = AccountType.BANK, openingBalance = s.bankOpening, sortOrder = 0))
+        val bank = dao.upsertAccount(AccountEntity(name = "Bank account", type = AccountType.BANK, openingBalance = s.bankOpening, sortOrder = 0))
         dao.upsertAccount(AccountEntity(name = "Cash wallet", type = AccountType.CASH, openingBalance = s.cashOpening, sortOrder = 1))
         dao.upsertAccount(AccountEntity(name = "Credit card", type = AccountType.CREDIT_CARD, openingBalance = 0, sortOrder = 2))
         val loanId = if (s.loanOutstanding > 0)
@@ -91,22 +91,14 @@ class FinanceRepository(private val context: Context, db: AppDatabase) {
         )
         val cats = dao.categories().filter { it.kind == CategoryKind.EXPENSE }.associateBy { it.name }
 
-        dao.insertRate(ExchangeRateEntity(currency = "USD", rate = s.usdRate, effectiveEpochDay = LocalDate.of(2026, 12, 3).toEpochDay(), source = "Initial setup"))
+        if (s.usdRate > 0) dao.insertRate(ExchangeRateEntity(currency = "USD", rate = s.usdRate, effectiveEpochDay = todayDay, source = "Initial setup"))
 
-        val monthStart = YearMonth.from(today).atDay(1).toEpochDay()
-        fun c(name: String, cur: String, amt: Long, day: Int, cat: String, loan: Long? = null) = CommitmentEntity(
-            name = name, currency = cur, amount = amt, dueDay = day, startEpochDay = monthStart,
-            categoryId = cats[cat]?.id, accountId = bank, loanAccountId = loan,
-        )
-        dao.upsertCommitment(c("Internet", "LKR", Money.major(7_500), 5, "Internet"))
-        dao.upsertCommitment(c("ChatGPT subscription", "USD", Money.major(20), 10, "Software subscriptions"))
-        dao.upsertCommitment(c("Claude AI subscription", "USD", Money.major(20), 10, "Software subscriptions"))
-        dao.upsertCommitment(c("Google Drive", "LKR", Money.major(250), 15, "Software subscriptions"))
-        dao.upsertCommitment(c("Loan repayment", "LKR", Money.major(22_000), 25, "Loan repayments", loanId))
+        // No bills are preloaded: each user adds their own in Budget › Monthly Commitments.
 
         dao.upsertMonthBudget(MonthBudgetEntity(YearMonth.from(today).toString(), s.budget, s.emergencyReserve))
 
         // Investments are tracked separately from accounts: never duplicated in savings balances.
+        if (s.fdPrincipal > 0 && s.fdDays > 0) {
         val fdId = dao.upsertInvestment(InvestmentEntity(
             name = "Fixed deposit – ${s.fdDays} days", bank = s.fdBank, type = InvType.FIXED_DEPOSIT,
             principal = s.fdPrincipal, startEpochDay = s.fdStart.toEpochDay(), durationDays = s.fdDays,
@@ -114,12 +106,15 @@ class FinanceRepository(private val context: Context, db: AppDatabase) {
             renewalInstruction = "Decide at maturity",
         ))
         dao.insertInterestRate(InterestRateEntity(investmentId = fdId, effectiveEpochDay = s.fdStart.toEpochDay(), rate = s.fdRate))
+        }
+        if (s.mmOpening > 0) {
         val mmId = dao.upsertInvestment(InvestmentEntity(
             name = "Money market account", bank = s.fdBank, type = InvType.MONEY_MARKET,
             startEpochDay = todayDay, rate = s.mmRate, minimumBalance = s.mmMinimum,
         ))
         dao.insertFlow(InvestmentFlowEntity(investmentId = mmId, type = FlowType.DEPOSIT, amount = s.mmOpening, epochDay = todayDay, note = "Opening balance"))
         dao.insertInterestRate(InterestRateEntity(investmentId = mmId, effectiveEpochDay = todayDay, rate = s.mmRate))
+        }
 
         val verified = LocalDate.of(2026, 11, 27).toEpochDay()
         val min = Money.major(500_000)
@@ -131,10 +126,6 @@ class FinanceRepository(private val context: Context, db: AppDatabase) {
         listOf(1, 2, 3, 4, 6, 12, 24, 36, 48, 60).forEach { m ->
             dao.upsertPreset(FdPresetEntity(label = "$m month${if (m > 1) "s" else ""}", days = m * 30L,
                 rate = 0, verifiedEpochDay = verified, minDeposit = 0, special = false))
-        }
-
-        listOf(3_000_000L, 5_000_000L, 10_000_000L).forEach {
-            dao.upsertGoal(GoalEntity(name = "LKR ${it / 1_000_000} million", target = Money.major(it), monthlySavingAssumption = Money.major(50_000)))
         }
 
         putSetting(AppSettings.K.DEFAULT_BUDGET, s.budget.toString())
