@@ -149,6 +149,7 @@ fun HomeScreen(vm: MainViewModel, nav: NavHostController) {
             AssistChip(onClick = { nav.go("afford") }, label = { Text("Can I afford it?") })
             AssistChip(onClick = { nav.go("runway") }, label = { Text("Runway") })
             AssistChip(onClick = { nav.go("emergency") }, label = { Text("Emergencies") })
+            AssistChip(onClick = { nav.go("lending") }, label = { Text("Lent") })
         }
         Spacer(Modifier.height(80.dp))
     }

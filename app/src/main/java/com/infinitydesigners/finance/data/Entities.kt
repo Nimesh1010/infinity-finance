@@ -11,11 +11,13 @@ object AccountType {
     const val LOAN = "LOAN"
     const val BUSINESS = "BUSINESS"
     const val OTHER = "OTHER"
-    val ALL = listOf(BANK, CASH, CREDIT_CARD, LOAN, BUSINESS, OTHER)
+    /** Money lent to a person: owed back to you (asset, not spending, not liquid). */
+    const val LENT = "LENT"
+    val ALL = listOf(BANK, CASH, CREDIT_CARD, LOAN, BUSINESS, LENT, OTHER)
     fun isLiability(t: String) = t == CREDIT_CARD || t == LOAN
     fun label(t: String) = when (t) {
         BANK -> "Bank account"; CASH -> "Cash wallet"; CREDIT_CARD -> "Credit card"; LOAN -> "Loan"
-        BUSINESS -> "Business account"; else -> "Other"
+        BUSINESS -> "Business account"; LENT -> "Money lent"; else -> "Other"
     }
 }
 

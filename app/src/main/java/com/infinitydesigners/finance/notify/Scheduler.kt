@@ -171,6 +171,27 @@ object Checks {
                 }
             }
         }
+        if (s.paymentReminders) {
+            for (a in d.accounts.filter { it.account.type == com.infinitydesigners.finance.data.AccountType.LENT && it.balance > 0 }) {
+                val due = s.raw(repo.dueKey(a.account.id))?.toLongOrNull() ?: continue
+                val left = due - day
+                val owed = Money.format(a.balance, decimals = false)
+                val name = a.account.name
+                when {
+                    left == 3L || left == 1L -> once("lend_${a.account.id}_${due}_$left") {
+                        repo.log(Channels.PAYMENTS, AlertLevel.YELLOW, "$name repays in $left day${if (left == 1L) "" else "s"}",
+                            "$name promised to repay $owed on ${Dates.fmtDay(due)}.", push = true)
+                    }
+                    left == 0L -> once("lend_${a.account.id}_${due}_0") {
+                        repo.log(Channels.PAYMENTS, AlertLevel.ORANGE, "$name repays today", "$name promised to repay $owed today.", push = true)
+                    }
+                    left < 0L -> once("lend_${a.account.id}_${due}_late") {
+                        repo.log(Channels.PAYMENTS, AlertLevel.RED, "$name is late repaying",
+                            "$name promised to repay $owed on ${Dates.fmtDay(due)}. It is still outstanding.", push = true)
+                    }
+                }
+            }
+        }
         if (s.raw(AppSettings.K.SETUP_DONE) == null) return
     }
 }

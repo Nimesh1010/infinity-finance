@@ -146,7 +146,7 @@ fun AddTransactionScreen(vm: MainViewModel, nav: NavHostController, initialType:
 
     val catKind = when { type == TxnType.INCOME -> CategoryKind.INCOME; emergency -> CategoryKind.EMERGENCY; else -> CategoryKind.EXPENSE }
     val catList = cats.filter { it.kind == catKind && !it.archived }
-    val activeAccounts = accounts.filter { !it.archived }
+    val activeAccounts = accounts.filter { !it.archived && (type == TxnType.TRANSFER || it.type != AccountType.LENT) }
     val recentMerchants = txns.asSequence().filter { it.type == type && it.merchant.isNotBlank() }.map { it.merchant }.distinct().take(8).toList()
 
     fun build(asEmergency: Boolean = emergency): TxnEntity {

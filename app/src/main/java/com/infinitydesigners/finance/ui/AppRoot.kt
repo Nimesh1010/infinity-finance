@@ -63,7 +63,7 @@ private val titles = mapOf(
     "accounts" to "Accounts", "categories" to "Categories", "alerts" to "Alert history", "rates" to "Exchange rates",
     "commitment" to "Commitment", "investment" to "Investment", "editInvestment" to "Investment details",
     "calculator" to "Compare investments", "runway" to "Financial runway", "wealth" to "Wealth & goals",
-    "discipline" to "Financial Discipline", "afford" to "Can I afford it?", "import" to "Import statement",
+    "discipline" to "Financial Discipline", "afford" to "Can I afford it?", "import" to "Import statement", "lending" to "Money lent",
     "emergency" to "Emergency expenses", "security" to "Privacy & security", "backup" to "Backup & export",
     "notifications" to "Notifications", "budgetSettings" to "Budget rules", "income" to "Income",
 )
@@ -178,6 +178,7 @@ fun AppRoot(vm: MainViewModel, activity: MainActivity) {
             composable("discipline") { DisciplineScreen(vm) }
             composable("afford") { AffordabilityScreen(vm, nav) }
             composable("import") { ImportScreen(vm, nav) }
+            composable("lending") { LendingScreen(vm) }
         }
     }
 }

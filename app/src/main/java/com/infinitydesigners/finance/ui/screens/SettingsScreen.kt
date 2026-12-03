@@ -82,6 +82,7 @@ fun SettingsScreen(vm: MainViewModel, nav: NavHostController) {
                 "Privacy & security" to "security",
                 "Backup, export & restore" to "backup",
                 "Import bank statement (CSV)" to "import",
+                "Money lent to others" to "lending",
             ).forEach { (label, route) ->
                 Text(label, Modifier.fillMaxWidth().clickable { nav.go(route) }.padding(vertical = 13.dp), style = MaterialTheme.typography.bodyLarge)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

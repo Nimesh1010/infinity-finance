@@ -442,7 +442,7 @@ class FinanceRepository(private val context: Context, db: AppDatabase) {
         val activeInv = invViews.filter { it.isActive }
         val mm = activeInv.filter { !it.isFd }.sumOf { it.currentValue }
         val locked = activeInv.filter { it.isFd }.sumOf { it.currentValue }
-        val liquidAccounts = views.filter { !it.account.archived && !AccountType.isLiability(it.account.type) }.sumOf { it.balance }
+        val liquidAccounts = views.filter { !it.account.archived && !AccountType.isLiability(it.account.type) && it.account.type != AccountType.LENT }.sumOf { it.balance }
         val liabilities = views.filter { AccountType.isLiability(it.account.type) }.sumOf { maxOf(0, -it.balance) } +
             views.filter { !AccountType.isLiability(it.account.type) }.sumOf { maxOf(0, -it.balance) }
         val assets = views.sumOf { maxOf(0, it.balance) } + mm + locked
@@ -538,6 +538,35 @@ class FinanceRepository(private val context: Context, db: AppDatabase) {
     suspend fun log(channel: String, level: AlertLevel, title: String, msg: String, push: Boolean) {
         dao.insertAlert(AlertLogEntity(channel = channel, level = level.name, title = title, message = msg))
         if (push) Notifier.show(context, channel, (title.hashCode() and 0x0fffffff) + channel.hashCode() % 1000, title, msg)
+    }
+
+    // ------------------------------------------------------------------ lending
+
+    fun dueKey(lentId: Long) = "lend_due_$lentId"
+
+    /** Lending moves money to a "Money lent" account for that person. It is never counted as spending. */
+    suspend fun lend(person: String, existingId: Long?, amount: Long, fromAccountId: Long, date: LocalDate, due: LocalDate?, note: String) = writeLock.withLock {
+        val lentId = existingId ?: dao.upsertAccount(AccountEntity(name = person.trim(), type = AccountType.LENT, sortOrder = 50))
+        dao.insertTxn(TxnEntity(type = TxnType.TRANSFER, amount = amount, dateTime = Dates.millisOf(date), epochDay = date.toEpochDay(),
+            accountId = fromAccountId, toAccountId = lentId, merchant = "Lent to ${person.trim()}", notes = note))
+        if (due != null) putSetting(dueKey(lentId), due.toEpochDay().toString())
+        Unit
+    }
+
+    suspend fun setLendDue(lentId: Long, due: LocalDate?) = putSetting(dueKey(lentId), due?.toEpochDay()?.toString() ?: "")
+
+    suspend fun receiveRepayment(lentId: Long, person: String, amount: Long, toAccountId: Long, date: LocalDate, note: String) = writeLock.withLock {
+        dao.insertTxn(TxnEntity(type = TxnType.TRANSFER, amount = amount, dateTime = Dates.millisOf(date), epochDay = date.toEpochDay(),
+            accountId = lentId, toAccountId = toAccountId, merchant = "Repaid by $person", notes = note))
+        Unit
+    }
+
+    /** Money that will not come back is a real loss, so it becomes an expense. */
+    suspend fun writeOffLoan(lentId: Long, person: String, amount: Long, date: LocalDate) = writeLock.withLock {
+        val other = dao.categories().firstOrNull { it.kind == CategoryKind.EXPENSE && it.name == "Other" }
+        dao.insertTxn(TxnEntity(type = TxnType.EXPENSE, amount = amount, dateTime = Dates.millisOf(date), epochDay = date.toEpochDay(),
+            accountId = lentId, categoryId = other?.id, merchant = "Written off: $person", notes = "Loan to $person not recovered"))
+        Unit
     }
 
     // ------------------------------------------------------------------ helpers used by screens
