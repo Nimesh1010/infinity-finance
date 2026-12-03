@@ -59,7 +59,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
+
+    // personal = setup pre-filled with the owner's figures; share = blank setup for friends.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("personal") { dimension = "edition"; buildConfigField("boolean", "PERSONAL", "true") }
+        create("share") { dimension = "edition"; buildConfigField("boolean", "PERSONAL", "false") }
+    }
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
     testOptions { unitTests.isReturnDefaultValues = true }
 }
@@ -69,10 +76,9 @@ android.applicationVariants.all {
     val variant = this
     outputs.all {
         val out = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-        out.outputFileName = if (variant.buildType.name == "debug")
-            "Infinity_Finance_v${variant.versionName}.apk"
-        else
-            "Infinity_Finance_v${variant.versionName}-${variant.buildType.name}.apk"
+        val edition = if (variant.flavorName == "share") "_share" else ""
+        val type = if (variant.buildType.name == "debug") "" else "-" + variant.buildType.name
+        out.outputFileName = "Infinity_Finance_v${variant.versionName}$edition$type.apk"
     }
 }
 

@@ -44,10 +44,10 @@ jobs:
             -dname "CN=Infinity Finance, O=Infinity Designers, C=LK"
 
       - name: Unit tests (financial calculations)
-        run: gradle testDebugUnitTest --stacktrace
+        run: gradle testPersonalDebugUnitTest --stacktrace
 
       - name: Build APK
-        run: gradle assembleDebug --stacktrace
+        run: gradle assemblePersonalDebug assembleShareDebug --stacktrace
 
       - name: Upload test report
         if: always()
@@ -61,5 +61,7 @@ jobs:
         with:
           tag_name: v1.0-build${{ github.run_number }}
           name: Infinity Finance v1.0 (build ${{ github.run_number }})
-          body: Download Infinity_Finance_v1.0.apk below and open it on your phone to install.
-          files: app/build/outputs/apk/debug/Infinity_Finance_v1.0.apk
+          body: "Infinity_Finance_v1.0.apk = your personal edition (setup pre-filled). Infinity_Finance_v1.0_share.apk = blank edition for friends."
+          files: |
+            app/build/outputs/apk/personal/debug/Infinity_Finance_v1.0.apk
+            app/build/outputs/apk/share/debug/Infinity_Finance_v1.0_share.apk

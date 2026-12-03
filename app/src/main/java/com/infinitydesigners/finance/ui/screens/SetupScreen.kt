@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.infinitydesigners.finance.BuildConfig
 import com.infinitydesigners.finance.core.InterestMath
 import com.infinitydesigners.finance.core.Money
 import com.infinitydesigners.finance.core.Dates
@@ -37,21 +38,23 @@ import java.time.LocalDate
 /** First-run setup: every preset value is shown and editable before anything is saved. */
 @Composable
 fun SetupScreen(vm: MainViewModel) {
-    var budget by remember { mutableStateOf("") }
+    val me = BuildConfig.PERSONAL
+    fun p(v: String) = if (me) v else ""
+    var budget by remember { mutableStateOf(p("100000")) }
     var reserve by remember { mutableStateOf("") }
-    var usd by remember { mutableStateOf("") }
-    var bank by remember { mutableStateOf("") }
-    var cash by remember { mutableStateOf("") }
+    var usd by remember { mutableStateOf(p("337")) }
+    var bank by remember { mutableStateOf(p("21099.96")) }
+    var cash by remember { mutableStateOf(p("5020")) }
     var loan by remember { mutableStateOf("") }
-    var fdBank by remember { mutableStateOf("") }
-    var fdPrincipal by remember { mutableStateOf("") }
-    var fdRate by remember { mutableStateOf("") }
-    var fdStart by remember { mutableStateOf(LocalDate.now(Money.ZONE)) }
-    var fdDays by remember { mutableStateOf("") }
+    var fdBank by remember { mutableStateOf(p("Commercial Bank of Ceylon")) }
+    var fdPrincipal by remember { mutableStateOf(p("2300000")) }
+    var fdRate by remember { mutableStateOf(p("11.25")) }
+    var fdStart by remember { mutableStateOf(if (me) LocalDate.of(2026, 11, 26) else LocalDate.now(Money.ZONE)) }
+    var fdDays by remember { mutableStateOf(p("100")) }
     var fdWht by remember { mutableStateOf("") }
-    var mmOpening by remember { mutableStateOf("") }
+    var mmOpening by remember { mutableStateOf(p("100000")) }
     var mmRate by remember { mutableStateOf("") }
-    var mmMin by remember { mutableStateOf("") }
+    var mmMin by remember { mutableStateOf(p("100000")) }
 
     val fdPreview = run {
         val p = Money.parse(fdPrincipal); val r = Money.parseRate(fdRate); val d = fdDays.toLongOrNull()
@@ -72,7 +75,7 @@ fun SetupScreen(vm: MainViewModel) {
             MoneyField("Emergency reserve inside the budget (LKR, optional)", reserve, { reserve = it })
             Spacer(Modifier.height(8.dp))
             MoneyField("USD exchange rate (LKR per USD, optional)", usd, { usd = it })
-            Text("Add your monthly bills and subscriptions later in Budget › Monthly Commitments.",
+            Text(if (me) "Your bills are added automatically: Internet 7,500 · ChatGPT USD 20 · Claude AI USD 20 · Google Drive 250 · Loan 22,000. Credit card starts at Rs. 165.55 credit." else "Add your monthly bills and subscriptions later in Budget › Monthly Commitments.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
         }
         SectionCard(title = "Opening balances") {

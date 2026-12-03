@@ -1,6 +1,7 @@
 package com.infinitydesigners.finance.data
 
 import android.content.Context
+import com.infinitydesigners.finance.BuildConfig
 import com.infinitydesigners.finance.core.AlertLevel
 import com.infinitydesigners.finance.core.BudgetInput
 import com.infinitydesigners.finance.core.BudgetMath
@@ -64,9 +65,9 @@ class FinanceRepository(private val context: Context, db: AppDatabase) {
         val today = Dates.today()
         val todayDay = today.toEpochDay()
 
-        val bank = dao.upsertAccount(AccountEntity(name = "Bank account", type = AccountType.BANK, openingBalance = s.bankOpening, sortOrder = 0))
+        val bank = dao.upsertAccount(AccountEntity(name = if (BuildConfig.PERSONAL) "Commercial Bank savings" else "Bank account", type = AccountType.BANK, openingBalance = s.bankOpening, sortOrder = 0))
         dao.upsertAccount(AccountEntity(name = "Cash wallet", type = AccountType.CASH, openingBalance = s.cashOpening, sortOrder = 1))
-        dao.upsertAccount(AccountEntity(name = "Credit card", type = AccountType.CREDIT_CARD, openingBalance = 0, sortOrder = 2))
+        dao.upsertAccount(AccountEntity(name = "Credit card", type = AccountType.CREDIT_CARD, openingBalance = if (BuildConfig.PERSONAL) 16_555L else 0L, sortOrder = 2))
         val loanId = if (s.loanOutstanding > 0)
             dao.upsertAccount(AccountEntity(name = "Loan", type = AccountType.LOAN, openingBalance = -s.loanOutstanding, sortOrder = 3))
         else null
@@ -93,7 +94,22 @@ class FinanceRepository(private val context: Context, db: AppDatabase) {
 
         if (s.usdRate > 0) dao.insertRate(ExchangeRateEntity(currency = "USD", rate = s.usdRate, effectiveEpochDay = todayDay, source = "Initial setup"))
 
-        // No bills are preloaded: each user adds their own in Budget › Monthly Commitments.
+        // Share edition: no bills are preloaded. Personal edition: the owner's compulsory payments.
+        if (BuildConfig.PERSONAL) {
+            val monthStart = YearMonth.from(today).atDay(1).toEpochDay()
+            fun c(name: String, cur: String, amt: Long, day: Int, cat: String) = CommitmentEntity(
+                name = name, currency = cur, amount = amt, dueDay = day, startEpochDay = monthStart,
+                categoryId = cats[cat]?.id, accountId = bank, loanAccountId = loanId,
+            ).let { if (cat == "Loan repayments") it else it.copy(loanAccountId = null) }
+            dao.upsertCommitment(c("Internet", "LKR", Money.major(7_500), 5, "Internet"))
+            dao.upsertCommitment(c("ChatGPT subscription", "USD", Money.major(20), 10, "Software subscriptions"))
+            dao.upsertCommitment(c("Claude AI subscription", "USD", Money.major(20), 10, "Software subscriptions"))
+            dao.upsertCommitment(c("Google Drive", "LKR", Money.major(250), 15, "Software subscriptions"))
+            dao.upsertCommitment(c("Loan repayment", "LKR", Money.major(22_000), 25, "Loan repayments"))
+            listOf(3_000_000L, 5_000_000L, 10_000_000L).forEach {
+                dao.upsertGoal(GoalEntity(name = "LKR ${it / 1_000_000} million", target = Money.major(it), monthlySavingAssumption = Money.major(50_000)))
+            }
+        }
 
         dao.upsertMonthBudget(MonthBudgetEntity(YearMonth.from(today).toString(), s.budget, s.emergencyReserve))
 
