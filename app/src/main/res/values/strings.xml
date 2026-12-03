@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Infinity Finance</string>
+    <string name="widget_desc">Record an expense in one tap</string>
+</resources>

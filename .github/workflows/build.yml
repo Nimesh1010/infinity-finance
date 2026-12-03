@@ -26,11 +26,27 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
+      # Keep the same signing key between builds so new versions install over old ones without losing data.
+      - name: Restore signing key
+        id: key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: infinity-finance-signing-key-v1
+
+      - name: Create signing key (first build only)
+        if: steps.key.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.android
+          keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Infinity Finance, O=Infinity Designers, C=LK"
+
       - name: Unit tests (financial calculations)
         run: gradle testDebugUnitTest --stacktrace
 
       - name: Build APK
-        run: gradle assembleRelease --stacktrace
+        run: gradle assembleDebug --stacktrace
 
       - name: Upload test report
         if: always()
@@ -45,4 +61,4 @@ jobs:
           tag_name: v1.0-build${{ github.run_number }}
           name: Infinity Finance v1.0 (build ${{ github.run_number }})
           body: Download Infinity_Finance_v1.0.apk below and open it on your phone to install.
-          files: app/build/outputs/apk/release/Infinity_Finance_v1.0.apk
+          files: app/build/outputs/apk/debug/Infinity_Finance_v1.0.apk
