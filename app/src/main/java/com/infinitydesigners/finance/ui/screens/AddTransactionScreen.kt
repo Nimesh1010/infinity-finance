@@ -91,6 +91,7 @@ fun AddTransactionScreen(vm: MainViewModel, nav: NavHostController, initialType:
     var business by remember { mutableStateOf(false) }
     var essential by remember { mutableStateOf(false) }
     var emergency by remember { mutableStateOf(false) }
+    var alreadyDeducted by remember { mutableStateOf(false) }
     var grossText by remember { mutableStateOf("") }
     var platformFee by remember { mutableStateOf("") }
     var withdrawalFee by remember { mutableStateOf("") }
@@ -112,6 +113,7 @@ fun AddTransactionScreen(vm: MainViewModel, nav: NavHostController, initialType:
             val dt = Dates.toLocalDateTime(t.dateTime); date = dt.toLocalDate(); time = dt.toLocalTime()
             merchant = t.merchant; notes = t.notes; receipt = t.receiptUri; business = t.isBusiness
             essential = t.isEssential; emergency = t.isEmergency; linkedId = t.linkedTxnId
+            alreadyDeducted = t.type == TxnType.EXPENSE && t.accountId == null
             if (t.type == TxnType.INCOME && t.grossAmount != null) { grossText = Money.plain(t.grossAmount); platformFee = Money.plain(t.feeAmount) }
             loaded = true
         } else if (accounts.isNotEmpty()) {
@@ -153,7 +155,7 @@ fun AddTransactionScreen(vm: MainViewModel, nav: NavHostController, initialType:
         return TxnEntity(
             id = existing?.id ?: 0, type = type, amount = finalLkr, currency = currency, originalAmount = original,
             fxRate = rate, feeAmount = if (type == TxnType.INCOME) incomeFees else maxOf(0L, finalLkr - Money.convert(original, rate)),
-            grossAmount = gross, dateTime = dt, epochDay = date.toEpochDay(), accountId = accountId,
+            grossAmount = gross, dateTime = dt, epochDay = date.toEpochDay(), accountId = if (alreadyDeducted && type == TxnType.EXPENSE) null else accountId,
             toAccountId = if (type == TxnType.TRANSFER) toAccountId else existing?.toAccountId,
             principalPart = existing?.principalPart, investmentId = existing?.investmentId,
             categoryId = if (type == TxnType.TRANSFER) null else categoryId, merchant = merchant.trim(), notes = notes.trim(),
@@ -169,7 +171,7 @@ fun AddTransactionScreen(vm: MainViewModel, nav: NavHostController, initialType:
         nav.popBackStack()
     }
 
-    val valid = finalLkr > 0 && accountId != null && (type != TxnType.TRANSFER || (toAccountId != null && toAccountId != accountId))
+    val valid = finalLkr > 0 && (accountId != null || (alreadyDeducted && type == TxnType.EXPENSE)) && (type != TxnType.TRANSFER || (toAccountId != null && toAccountId != accountId))
 
     Column(
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -231,6 +233,9 @@ fun AddTransactionScreen(vm: MainViewModel, nav: NavHostController, initialType:
             Text("Income never raises your spending limit.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
+        if (type == TxnType.EXPENSE && (alreadyDeducted || (existing == null && date.isBefore(Dates.today())))) SwitchRow(
+            "Spent before I entered my balances", alreadyDeducted, { alreadyDeducted = it },
+            sub = "Counts in the budget but doesn't reduce any account balance again")
         TextInput(if (type == TxnType.INCOME) "Source / client" else "Description or merchant", merchant, { merchant = it })
         if (recentMerchants.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             recentMerchants.forEach { m ->

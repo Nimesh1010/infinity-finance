@@ -174,13 +174,16 @@ private fun PayDialog(vm: MainViewModel, o: OccurrenceEntity, c: CommitmentEntit
     var account by remember { mutableStateOf(accounts.firstOrNull { it.id == c?.accountId } ?: accounts.firstOrNull()) }
     var date by remember { mutableStateOf(Dates.today()) }
     var note by remember { mutableStateOf("") }
+    var before by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Confirm payment: ${c?.name ?: ""}") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 MoneyField("Actual amount paid (LKR)", actual, { actual = it })
-                Picker("Paid from", accounts.filter { !it.archived }, account, AccountEntity::name, { account = it })
+                SwitchRow("Paid before I started using the app", before, { before = it },
+                    sub = "Counts in this month's budget but doesn't change your account balance (already deducted)")
+                if (!before) Picker("Paid from", accounts.filter { !it.archived }, account, AccountEntity::name, { account = it })
                 DateField("Payment date", date, { date = it })
                 TextInput("Note", note, { note = it })
                 Text("One expense transaction is created and linked to this payment, so it is never counted twice.",
@@ -190,7 +193,8 @@ private fun PayDialog(vm: MainViewModel, o: OccurrenceEntity, c: CommitmentEntit
         confirmButton = {
             TextButton(onClick = {
                 Money.parse(actual)?.let { a ->
-                    vm.act("Payment recorded") { payOccurrence(o, a, account?.id, date, note) }
+                    val accId = if (before) null else account?.id
+                    vm.act("Payment recorded") { payOccurrence(o, a, accId, date, note) }
                     onDismiss()
                 }
             }) { Text("Confirm") }

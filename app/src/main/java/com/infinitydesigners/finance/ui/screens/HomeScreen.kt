@@ -85,9 +85,16 @@ fun HomeScreen(vm: MainViewModel, nav: NavHostController) {
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             MiniStat("Spent this month", money(d.r.monthSpent, false), Modifier.weight(1f))
-            MiniStat("Remaining budget", money(d.r.monthRemaining, false), Modifier.weight(1f),
+            MiniStat("Budget left to spend", money(d.r.monthRemaining, false), Modifier.weight(1f),
                 if (d.r.monthDeficit > 0) Brand.Red else Brand.Emerald)
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MiniStat("Money you have (bank + cash)", money(d.liquidFunds - d.moneyMarketTotal, false), Modifier.weight(1f), Brand.Gold)
+            MiniStat("Bills still to pay", money(d.outstandingCompulsory, false), Modifier.weight(1f),
+                if (d.outstandingCompulsory > d.liquidFunds - d.moneyMarketTotal) Brand.Red else Color.Unspecified)
+        }
+        Text("Budget = your spending limit. Money you have = your real balance. Spend only up to the lower one.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         SectionCard(title = "This month · ${d.date.format(Dates.MONTH)}") {
             ProgressLine(d.r.monthPct.toFloat() / (100 * Money.RATE_SCALE), Brand.level(d.monthLevel))
             Spacer(Modifier.height(10.dp))
@@ -181,7 +188,7 @@ private fun DailyCard(d: Dashboard) {
         val frac = if (d.allowance <= 0) (if (d.r.todayCounted > 0) 1f else 0f) else d.r.todayCounted.toFloat() / d.allowance
         BudgetRing(frac, color, trackColor = Brand.Border) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(if (d.deficitToday > 0) "Over by" else "Remaining", style = MaterialTheme.typography.labelMedium, color = muted)
+                Text(if (d.deficitToday > 0) "Over by" else "Left to spend today", style = MaterialTheme.typography.labelMedium, color = muted)
                 Text(money(if (d.deficitToday > 0) d.deficitToday else d.remainingToday, false),
                     style = MaterialTheme.typography.displaySmall, color = if (d.deficitToday > 0) color else onHero, textAlign = TextAlign.Center)
                 Text("of ${money(d.allowance, false)}", style = MaterialTheme.typography.bodyMedium, color = muted)
