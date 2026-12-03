@@ -1,7 +1,10 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.infinitydesigners.finance.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -97,17 +100,17 @@ fun TransactionsScreen(vm: MainViewModel, nav: NavHostController) {
             Spacer(Modifier.height(8.dp))
             ChipRow(txnFilters, filter, { it }) { filter = it }
             Spacer(Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 AssistChip(onClick = { nav.go("add?type=INCOME") }, label = { Text("+ Income") })
                 AssistChip(onClick = { nav.go("add?type=TRANSFER") }, label = { Text("+ Transfer") })
                 AssistChip(onClick = { nav.go("accounts") }, label = { Text("Accounts") })
                 AssistChip(onClick = { nav.go("import") }, label = { Text("Import") })
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 AssistChip(onClick = { nav.go("income") }, label = { Text("Income summary") })
                 AssistChip(onClick = { nav.go("lending") }, label = { Text("Lent") })
-                Picker("Account filter", listOf<AccountEntity?>(null) + accounts, accountFilter, { it?.name ?: "All accounts" }, { accountFilter = it }, Modifier.weight(1f))
             }
+            Picker("Account filter", listOf<AccountEntity?>(null) + accounts, accountFilter, { it?.name ?: "All accounts" }, { accountFilter = it })
         }
         if (shown.isEmpty()) item { Text("No transactions yet. Tap + to record an expense.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp)) }
         grouped.forEach { (day, list) ->

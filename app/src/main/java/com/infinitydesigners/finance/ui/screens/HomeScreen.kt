@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.infinitydesigners.finance.ui.screens
 
 import android.net.Uri
@@ -5,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -145,7 +148,7 @@ fun HomeScreen(vm: MainViewModel, nav: NavHostController) {
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             AssistChip(onClick = { nav.go("afford") }, label = { Text("Can I afford it?") })
             AssistChip(onClick = { nav.go("runway") }, label = { Text("Runway") })
             AssistChip(onClick = { nav.go("emergency") }, label = { Text("Emergencies") })

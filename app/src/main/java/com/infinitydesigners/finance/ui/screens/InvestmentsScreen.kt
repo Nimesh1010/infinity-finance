@@ -1,9 +1,12 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.infinitydesigners.finance.ui.screens
 
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -85,7 +88,7 @@ fun InvestmentsScreen(vm: MainViewModel, nav: NavHostController) {
             MiniStat("Locked (FDs)", money(d.lockedInvestments, false), Modifier.weight(1f), Brand.Gold)
             MiniStat("Money market", money(d.moneyMarketTotal, false), Modifier.weight(1f), Brand.Blue)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             AssistChip(onClick = { nav.go("editInvestment") }, label = { Text("+ Investment") })
             AssistChip(onClick = { nav.go("calculator") }, label = { Text("Compare") })
             AssistChip(onClick = { nav.go("wealth") }, label = { Text("Net worth") })
@@ -100,7 +103,7 @@ fun InvestmentsScreen(vm: MainViewModel, nav: NavHostController) {
                 StatRow(v.inv.name, v.inv.status.lowercase().replaceFirstChar { it.uppercase() }, sub = "${v.inv.bank} · interest received ${money(v.interestCredited, false)}")
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             OutlinedButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(COMBANK_RATES_URL))) } }) { Text("Commercial Bank rates") }
             OutlinedButton(onClick = {
                 val f = BackupManager.writeShareFile(context, "Infinity_Portfolio_${Dates.today()}.csv", BackupManager.investmentsCsv(d.investments).toByteArray())
@@ -170,7 +173,7 @@ fun InvestmentDetailScreen(vm: MainViewModel, nav: NavHostController, id: Long) 
                 StatRow("Interest credited to date", money(v.interestCredited))
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (!v.isFd) {
                 AssistChip(onClick = { dialog = "deposit" }, label = { Text("Deposit") })
                 AssistChip(onClick = { dialog = "withdraw" }, label = { Text("Withdraw") })

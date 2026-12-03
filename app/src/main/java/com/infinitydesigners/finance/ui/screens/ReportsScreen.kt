@@ -1,6 +1,9 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.infinitydesigners.finance.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -247,7 +250,7 @@ fun ReportsScreen(vm: MainViewModel, nav: NavHostController) {
                 BackupManager.share(context, f, "application/pdf")
             }) { Text("PDF report") }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             AssistChip(onClick = { range = "Last month" }, label = { Text("Monthly report") })
             AssistChip(onClick = { range = "This year" }, label = { Text("Annual report") })
             AssistChip(onClick = { nav.go("discipline") }, label = { Text("Discipline") })

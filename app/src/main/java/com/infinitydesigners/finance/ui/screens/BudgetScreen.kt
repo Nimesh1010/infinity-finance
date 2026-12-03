@@ -1,7 +1,10 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.infinitydesigners.finance.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -117,7 +120,7 @@ fun BudgetScreen(vm: MainViewModel, nav: NavHostController) {
                             Text(label, style = MaterialTheme.typography.labelMedium, color = col)
                         }
                     }
-                    if (o.status != OccStatus.PAID) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (o.status != OccStatus.PAID) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         if (o.status == OccStatus.UNPAID) AssistChip(onClick = { paying = o }, label = { Text("Mark paid") })
                         if (o.status == OccStatus.UNPAID) AssistChip(onClick = { estimating = o }, label = { Text("Edit estimate") })
                         AssistChip(onClick = { vm.act { skipOccurrence(o) } }, label = { Text(if (o.status == OccStatus.SKIPPED) "Unskip" else "Skip this month") })
