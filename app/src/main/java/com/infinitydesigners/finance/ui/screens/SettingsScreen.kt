@@ -90,6 +90,7 @@ fun SettingsScreen(vm: MainViewModel, nav: NavHostController) {
         SectionCard(title = "Appearance") {
             ChipRow(listOf("DARK", "LIGHT", "SYSTEM"), s.theme, { it.lowercase().replaceFirstChar { c -> c.uppercase() } }) { vm.setSetting(K.THEME, it) }
         }
+        ResetCard(vm)
         Text("Infinity Finance v1.0 · works fully offline · no ads, trackers or analytics. Never enter banking passwords, card PINs or OTPs here.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -357,3 +358,36 @@ fun RatesScreen(vm: MainViewModel) {
 }
 
 @Suppress("unused") private val keepSettings: Class<AppSettings> = AppSettings::class.java
+
+
+@Composable
+private fun ResetCard(vm: MainViewModel) {
+    val context = LocalContext.current
+    var ask by remember { mutableStateOf(false) }
+    var typed by remember { mutableStateOf("") }
+    SectionCard(title = "Reset") {
+        Text("Delete every transaction, account, bill, investment and setting, and start again from the setup screen.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = { typed = ""; ask = true }) { Text("Reset all data", color = Brand.Critical) }
+    }
+    if (ask) AlertDialog(
+        onDismissRequest = { ask = false },
+        title = { Text("Reset all data?") },
+        text = {
+            Column {
+                Text("This permanently deletes everything in the app. Make a backup first if you may need it. The app will close; open it again to start fresh.")
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(typed, { typed = it }, label = { Text("Type RESET to confirm") }, singleLine = true)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = typed.trim().equals("RESET", ignoreCase = true), onClick = {
+                ask = false
+                val am = context.getSystemService(android.app.ActivityManager::class.java)
+                if (am == null || !am.clearApplicationUserData()) vm.toast("Reset failed. Use Android Settings › Apps › Infinity Finance › Clear data.")
+            }) { Text("Delete everything", color = Brand.Critical) }
+        },
+        dismissButton = { TextButton(onClick = { ask = false }) { Text("Cancel") } },
+    )
+}
