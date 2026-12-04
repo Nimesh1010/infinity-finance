@@ -153,7 +153,8 @@ fun BudgetScreen(vm: MainViewModel, nav: NavHostController) {
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            OutlinedButton(onClick = { nav.go("installments") }) { Text("Installments") }
             OutlinedButton(onClick = { nav.go("afford") }) { Text("Affordability check") }
             OutlinedButton(onClick = { nav.go("emergency") }) { Text("Emergencies") }
         }

@@ -163,7 +163,15 @@ class FinanceRepository(private val context: Context, db: AppDatabase) {
         val s = settings()
         val budget = existing ?: MonthBudgetEntity(ym.toString(), s.defaultBudget, s.defaultReserve).also { dao.upsertMonthBudget(it) }
         for (c in dao.commitments().filter { it.active }) {
-            for (d in dueDatesIn(c, ym)) dao.insertOccurrence(newOccurrence(c, d, s))
+            val plan = installmentPlan(s, c.id)
+            for (d in dueDatesIn(c, ym)) {
+                if (plan == null) { dao.insertOccurrence(newOccurrence(c, d, s)); continue }
+                val idx = ChronoUnit.MONTHS.between(YearMonth.from(LocalDate.ofEpochDay(c.startEpochDay)), ym)
+                if (idx < 0 || idx >= plan.months) continue
+                val amount = if (idx == plan.months - 1L) plan.total - c.amount * (plan.months - 1) else c.amount
+                dao.insertOccurrence(OccurrenceEntity(commitmentId = c.id, dueEpochDay = d.toEpochDay(), currency = "LKR",
+                    expectedOriginal = amount, fxRate = Money.RATE_SCALE, expectedAmount = amount))
+            }
         }
         return budget
     }
@@ -235,6 +243,10 @@ class FinanceRepository(private val context: Context, db: AppDatabase) {
                 occurrenceId = o.id,
             ))
             dao.updateOccurrence(o.copy(status = OccStatus.PAID, actualAmount = actual, paidTxnId = txnId, paidAt = System.currentTimeMillis()))
+            val plan = installmentPlan(settings(), o.commitmentId)
+            if (c != null && plan != null && dao.occurrencesFor(c.id).count { it.status == OccStatus.PAID } >= plan.months) {
+                dao.upsertCommitment(c.copy(active = false))
+            }
             txnId
         }
         evaluateAlerts(before)
@@ -461,6 +473,7 @@ class FinanceRepository(private val context: Context, db: AppDatabase) {
         val liquidAccounts = views.filter { !it.account.archived && !AccountType.isLiability(it.account.type) && it.account.type != AccountType.LENT }.sumOf { it.balance }
         val liabilities = views.filter { AccountType.isLiability(it.account.type) }.sumOf { maxOf(0, -it.balance) } +
             views.filter { !AccountType.isLiability(it.account.type) }.sumOf { maxOf(0, -it.balance) }
+        val installments = installmentViews(s, today)
         val assets = views.sumOf { maxOf(0, it.balance) } + mm + locked
         val estReturns = activeInv.filter { it.isFd }.sumOf { it.expectedNet } + activeInv.filter { !it.isFd }.sumOf { it.mmMonthEstimate }
 
@@ -493,9 +506,9 @@ class FinanceRepository(private val context: Context, db: AppDatabase) {
             plannedCompulsory = planned, outstandingCompulsory = unpaid, paidCompulsory = planned - unpaid,
             incomeMonth = income, expenseMonth = expense, cashFlowMonth = income - expense,
             liquidFunds = liquidAccounts + mm, moneyMarketTotal = mm, lockedInvestments = locked,
-            totalInvestments = mm + locked, estimatedReturns = estReturns, totalAssets = assets, totalLiabilities = liabilities,
+            totalInvestments = mm + locked, estimatedReturns = estReturns, totalAssets = assets, totalLiabilities = liabilities + installments.sumOf { it.remaining },
             accounts = views, investments = invViews, upcoming = upcoming, overdueCount = overdue, calendar = calendar,
-            daysWithinBudget = within, daysCounted = counted, health = health, healthScore = HealthScore.total(health),
+            daysWithinBudget = within, daysCounted = counted, health = health, healthScore = HealthScore.total(health), installments = installments,
             insights = emptyList(), avgMonthlyExpense = avgMonthly,
             normalSpentMonth = Ledger.spending(upToToday) { !it.isEmergency },
         )
@@ -555,6 +568,47 @@ class FinanceRepository(private val context: Context, db: AppDatabase) {
         dao.insertAlert(AlertLogEntity(channel = channel, level = level.name, title = title, message = msg))
         if (push) Notifier.show(context, channel, (title.hashCode() and 0x0fffffff) + channel.hashCode() % 1000, title, msg)
     }
+
+    // ------------------------------------------------------------------ installment plans
+
+    private fun instKey(cid: Long) = "inst_$cid"
+
+    fun installmentPlan(s: AppSettings, cid: Long): InstallmentPlan? =
+        s.raw(instKey(cid))?.split("|")?.takeIf { it.size == 2 }?.let { p ->
+            val t = p[0].toLongOrNull(); val m = p[1].toIntOrNull()
+            if (t != null && m != null && m > 0) InstallmentPlan(t, m) else null
+        }
+
+    /**
+     * A card purchase paid in equal monthly installments. Each month's installment counts in that month's
+     * budget (when marked paid) and is charged to the card; the unpaid rest shows as a liability.
+     */
+    suspend fun createInstallmentPlan(name: String, total: Long, months: Int, firstDue: LocalDate, cardAccountId: Long?, categoryId: Long?) {
+        writeLock.withLock {
+            val monthly = Money.divide(total, months.toLong())
+            val id = dao.upsertCommitment(CommitmentEntity(
+                name = name.trim(), currency = "LKR", amount = monthly, dueDay = firstDue.dayOfMonth,
+                startEpochDay = firstDue.withDayOfMonth(1).toEpochDay(), categoryId = categoryId, accountId = cardAccountId,
+                reminderDays = "3,1",
+            ))
+            putSetting(instKey(id), "$total|$months")
+            val today = Dates.today()
+            ensureMonthInternal(YearMonth.from(today))
+            ensureMonthInternal(YearMonth.from(today).plusMonths(1))
+            // Back-fill earlier months if the plan started in the past.
+            var ym = YearMonth.from(firstDue)
+            while (ym.isBefore(YearMonth.from(today))) { ensureMonthInternal(ym); ym = ym.plusMonths(1) }
+        }
+    }
+
+    suspend fun installmentViews(s: AppSettings, today: LocalDate): List<InstallmentView> =
+        dao.commitments().mapNotNull { c ->
+            val plan = installmentPlan(s, c.id) ?: return@mapNotNull null
+            val occ = dao.occurrencesFor(c.id)
+            val paid = occ.filter { it.status == OccStatus.PAID }
+            InstallmentView(c, plan.total, plan.months, paid.size, paid.sumOf { it.actualAmount ?: it.expectedAmount },
+                occ.filter { it.status == OccStatus.UNPAID }.minByOrNull { it.dueEpochDay })
+        }
 
     // ------------------------------------------------------------------ lending
 

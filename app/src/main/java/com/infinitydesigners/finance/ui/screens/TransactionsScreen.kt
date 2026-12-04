@@ -109,6 +109,7 @@ fun TransactionsScreen(vm: MainViewModel, nav: NavHostController) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 AssistChip(onClick = { nav.go("income") }, label = { Text("Income summary") })
                 AssistChip(onClick = { nav.go("lending") }, label = { Text("Lent") })
+                AssistChip(onClick = { nav.go("installments") }, label = { Text("Installments") })
             }
             Picker("Account filter", listOf<AccountEntity?>(null) + accounts, accountFilter, { it?.name ?: "All accounts" }, { accountFilter = it })
         }

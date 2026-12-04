@@ -77,11 +77,27 @@ data class Dashboard(
     val insights: List<String>,
     val avgMonthlyExpense: Long,
     val normalSpentMonth: Long,
+    val installments: List<InstallmentView> = emptyList(),
 ) {
     val netWorth get() = totalAssets - totalLiabilities
     val allowance get() = if (adaptiveMode) r.adaptiveDaily else r.strictDaily
     val remainingToday get() = if (adaptiveMode) r.adaptiveRemainingToday else r.strictRemainingToday
     val deficitToday get() = if (adaptiveMode) r.adaptiveDeficitToday else r.strictDeficitToday
+}
+
+/** A card purchase split into equal monthly installments. Stored as a commitment plus plan details. */
+data class InstallmentPlan(val total: Long, val months: Int)
+
+data class InstallmentView(
+    val commitment: CommitmentEntity,
+    val total: Long,
+    val months: Int,
+    val paidCount: Int,
+    val paidAmount: Long,
+    val nextDue: OccurrenceEntity?,
+) {
+    val remaining get() = maxOf(0L, total - paidAmount)
+    val finished get() = paidCount >= months
 }
 
 data class SetupInput(
