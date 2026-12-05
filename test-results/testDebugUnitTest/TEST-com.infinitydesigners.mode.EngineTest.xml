@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.infinitydesigners.mode.EngineTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-05T18:55:56" hostname="runnervm5g69j" time="0.148">
+  <properties/>
+  <testcase name="emotionCodecAndLookup" classname="com.infinitydesigners.mode.EngineTest" time="0.045"/>
+  <testcase name="conditionalQuestionsAppear" classname="com.infinitydesigners.mode.EngineTest" time="0.007"/>
+  <testcase name="hybridMixCodec" classname="com.infinitydesigners.mode.EngineTest" time="0.007"/>
+  <testcase name="quietHoursWrapMidnight" classname="com.infinitydesigners.mode.EngineTest" time="0.001"/>
+  <testcase name="progressWhenThriving" classname="com.infinitydesigners.mode.EngineTest" time="0.02"/>
+  <testcase name="routineCoversDayAndRespectsBudget" classname="com.infinitydesigners.mode.EngineTest" time="0.015"/>
+  <testcase name="foundationOnlyUsesLevelOne" classname="com.infinitydesigners.mode.EngineTest" time="0.002"/>
+  <testcase name="profileScoresAndTags" classname="com.infinitydesigners.mode.EngineTest" time="0.001"/>
+  <testcase name="answersRoundTrip" classname="com.infinitydesigners.mode.EngineTest" time="0.01"/>
+  <testcase name="allTaskTemplatesAreComplete" classname="com.infinitydesigners.mode.EngineTest" time="0.003"/>
+  <testcase name="guidedScriptsMatchDuration" classname="com.infinitydesigners.mode.EngineTest" time="0.01"/>
+  <testcase name="recoveryAdaptationIsLighterAndRestorative" classname="com.infinitydesigners.mode.EngineTest" time="0.006"/>
+  <testcase name="stagesProgress" classname="com.infinitydesigners.mode.EngineTest" time="0.0"/>
+  <testcase name="remindersRespectSettingsAndState" classname="com.infinitydesigners.mode.EngineTest" time="0.014"/>
+  <testcase name="samemodeDifferentPeopleGetDifferentRoutines" classname="com.infinitydesigners.mode.EngineTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
