@@ -1,0 +1,118 @@
+name: Build MODE APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Android SDK licences
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      # Same signing key between builds so updates install over the old version without losing data.
+      - name: Restore signing key
+        id: key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: mode-app-signing-key-v1
+
+      - name: Create signing key (first build only)
+        if: steps.key.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.android
+          keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=MODE, O=Infinity Designers, C=LK"
+
+      - name: Unit tests and APK
+        run: |
+          set -o pipefail
+          gradle testDebugUnitTest assembleDebug assembleDebugAndroidTest --stacktrace 2>&1 | tee build.log
+
+      - name: Save build log
+        if: always()
+        run: |
+          mkdir -p /tmp/logs && cp build.log /tmp/logs/ 2>/dev/null || true
+          cp -r app/build/test-results /tmp/logs/ 2>/dev/null || true
+          echo "${{ job.status }} run ${{ github.run_number }} ${{ github.sha }}" > /tmp/logs/result.txt
+          cd /tmp/logs && git init -q && git checkout -q -b ci-logs-build
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm "build log ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" ci-logs-build
+
+      - name: Keep test APKs for the device test job
+        uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/androidTest/debug/*.apk
+
+      - name: Publish APK as a release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0-build${{ github.run_number }}
+          name: MODE v1.0 (build ${{ github.run_number }})
+          body: "Download MODE_v1.0.apk below and open it on your phone to install."
+          files: app/build/outputs/apk/debug/MODE_v1.0.apk
+
+  device-tests:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apks
+          path: apks
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run instrumented tests on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            find apks -name '*.apk' | sort
+            adb install -r "$(find apks -name 'MODE_v1.0.apk' | head -1)"
+            adb install -r "$(find apks -name '*androidTest*.apk' | head -1)"
+            adb shell am instrument -w -r com.infinitydesigners.mode.test/androidx.test.runner.AndroidJUnitRunner > device.log 2>&1 || true
+            adb logcat -d -s AndroidRuntime:E TestRunner:* MODE:* > logcat.log 2>&1 || true
+            cat device.log
+            grep -q "OK (" device.log
+
+      - name: Save device test log
+        if: always()
+        run: |
+          mkdir -p /tmp/logs && cp device.log logcat.log /tmp/logs/ 2>/dev/null || true
+          echo "${{ job.status }} run ${{ github.run_number }} ${{ github.sha }}" > /tmp/logs/result.txt
+          cd /tmp/logs && git init -q && git checkout -q -b ci-logs-device
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm "device log ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" ci-logs-device
