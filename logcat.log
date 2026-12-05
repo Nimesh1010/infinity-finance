@@ -1,0 +1,13 @@
+--------- beginning of main
+12-05 18:58:48.929  3563  3780 I TestRunner: run started: 5 tests
+12-05 18:58:48.930  3563  3780 I TestRunner: started: a_encryptedDatabasePersistsSettings(com.infinitydesigners.mode.DeviceTest)
+12-05 18:58:54.084  3563  3780 I TestRunner: finished: a_encryptedDatabasePersistsSettings(com.infinitydesigners.mode.DeviceTest)
+12-05 18:58:54.086  3563  3780 I TestRunner: started: b_routineGenerationAndModeSwitch(com.infinitydesigners.mode.DeviceTest)
+12-05 18:58:54.973  3563  3780 I TestRunner: finished: b_routineGenerationAndModeSwitch(com.infinitydesigners.mode.DeviceTest)
+12-05 18:58:54.974  3563  3780 I TestRunner: started: c_habitsAndBackupRoundTrip(com.infinitydesigners.mode.DeviceTest)
+12-05 18:58:59.740  3563  3780 I TestRunner: finished: c_habitsAndBackupRoundTrip(com.infinitydesigners.mode.DeviceTest)
+12-05 18:58:59.765  3563  3780 I TestRunner: started: d_todayScreenShowsRoutine(com.infinitydesigners.mode.DeviceTest)
+12-05 18:59:05.352  3563  3780 I TestRunner: finished: d_todayScreenShowsRoutine(com.infinitydesigners.mode.DeviceTest)
+12-05 18:59:05.359  3563  3780 I TestRunner: started: e_onboardingStartsWhenEmpty(com.infinitydesigners.mode.DeviceTest)
+12-05 18:59:07.187  3563  3780 I TestRunner: finished: e_onboardingStartsWhenEmpty(com.infinitydesigners.mode.DeviceTest)
+12-05 18:59:07.193  3563  3780 I TestRunner: run finished: 5 tests, 0 failed, 0 ignored
