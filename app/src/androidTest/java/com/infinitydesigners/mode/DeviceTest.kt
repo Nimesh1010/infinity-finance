@@ -101,9 +101,9 @@ class DeviceTest {
         compose.onNodeWithText("Reset").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("How are you feeling?")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Progress").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Development areas")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("DEVELOPMENT AREAS")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Modes").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("All modes")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("ALL MODES")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Profile").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Your data")).fetchSemanticsNodes().isNotEmpty() }
     }
