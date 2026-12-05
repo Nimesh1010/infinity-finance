@@ -133,10 +133,10 @@ object LocalRecommendationEngine : RecommendationEngine {
             if (last.energy <= 2 && last.stress >= 3) recs += Recommendation("Release tension", "Muscle relaxation can ease physical tension from stress.", RecAction.OPEN_PMR, "Relax")
         }
         if (a.kind == AdaptKind.RECOVER && ctx.currentMix?.weights?.containsKey(ModeType.RECOVERY) != true) {
-            recs += Recommendation(
+            recs.add(0, Recommendation(
                 "Consider Recovery Mode", "You've been running low for a few days. Switching to Recovery Mode for a while keeps your progress and focuses on rest.",
                 RecAction.SWITCH_RECOVERY, "View Recovery Mode",
-            )
+            ))
         }
         if (a.kind == AdaptKind.PROGRESS && ctx.stage == Stage.TRANSFORMATION) {
             recs += Recommendation("Ready for more", "You're progressing comfortably. Try a longer focus session today.", RecAction.OPEN_FOCUS, "Start focus")
