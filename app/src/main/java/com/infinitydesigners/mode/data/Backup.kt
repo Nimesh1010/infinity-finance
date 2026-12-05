@@ -36,7 +36,6 @@ object Backup {
                     val o = JSONObject()
                     for (i in 0 until c.columnCount) {
                         val name = c.getColumnName(i)
-                        // Device-specific secrets never leave the device.
                         when (c.getType(i)) {
                             Cursor.FIELD_TYPE_NULL -> o.put(name, JSONObject.NULL)
                             Cursor.FIELD_TYPE_INTEGER -> o.put(name, c.getLong(i))
@@ -83,34 +82,31 @@ object Backup {
         } else o.getJSONObject("data")
         val tables = payload.getJSONObject("tables")
         val db = repo.db.openHelper.writableDatabase
-        db.beginTransaction()
         try {
-            for (t in TABLES) db.execSQL("DELETE FROM `$t`")
-            for (t in TABLES) {
-                val rows = tables.optJSONArray(t) ?: continue
-                for (r in 0 until rows.length()) {
-                    val row = rows.getJSONObject(r)
-                    val cv = ContentValues()
-                    for (k in row.keys()) {
-                        when (val v = row.get(k)) {
-                            JSONObject.NULL -> cv.putNull(k)
-                            is Int -> cv.put(k, v.toLong())
-                            is Long -> cv.put(k, v)
-                            is Double -> cv.put(k, v)
-                            is Boolean -> cv.put(k, if (v) 1L else 0L)
-                            else -> cv.put(k, v.toString())
+            // Room's own transaction wrapper also notifies open screens that every table changed.
+            repo.db.runInTransaction(Runnable {
+                for (t in TABLES) db.execSQL("DELETE FROM `$t`")
+                for (t in TABLES) {
+                    val rows = tables.optJSONArray(t) ?: continue
+                    for (r in 0 until rows.length()) {
+                        val row = rows.getJSONObject(r)
+                        val cv = ContentValues()
+                        for (k in row.keys()) {
+                            when (val v = row.get(k)) {
+                                JSONObject.NULL -> cv.putNull(k)
+                                is Int -> cv.put(k, v.toLong())
+                                is Long -> cv.put(k, v)
+                                is Double -> cv.put(k, v)
+                                is Boolean -> cv.put(k, if (v) 1L else 0L)
+                                else -> cv.put(k, v.toString())
+                            }
                         }
+                        db.insert(t, SQLiteDatabase.CONFLICT_REPLACE, cv)
                     }
-                    db.insert(t, SQLiteDatabase.CONFLICT_REPLACE, cv)
                 }
-            }
-            db.setTransactionSuccessful()
+            })
         } catch (e: Exception) {
             throw InvalidFile("The backup could not be restored: ${e.message}")
-        } finally {
-            db.endTransaction()
         }
-        // Room's flows observe its own invalidation tracker; notify it of the raw writes.
-        repo.db.invalidationTracker.refreshVersionsAsync()
     }
 }

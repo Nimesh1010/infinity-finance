@@ -2,7 +2,7 @@ name: Build MODE APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ mode-app ]
   workflow_dispatch:
 
 permissions:
@@ -54,10 +54,10 @@ jobs:
           mkdir -p /tmp/logs && cp build.log /tmp/logs/ 2>/dev/null || true
           cp -r app/build/test-results /tmp/logs/ 2>/dev/null || true
           echo "${{ job.status }} run ${{ github.run_number }} ${{ github.sha }}" > /tmp/logs/result.txt
-          cd /tmp/logs && git init -q && git checkout -q -b ci-logs-build
+          cd /tmp/logs && git init -q && git checkout -q -b mode-ci-logs-build
           git config user.name ci && git config user.email ci@users.noreply.github.com
           git add -A && git commit -qm "build log ${{ github.run_number }}"
-          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" ci-logs-build
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" mode-ci-logs-build
 
       - name: Keep test APKs for the device test job
         uses: actions/upload-artifact@v4
@@ -70,7 +70,9 @@ jobs:
       - name: Publish APK as a release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0-build${{ github.run_number }}
+          tag_name: mode-v1.0-build${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          make_latest: false
           name: MODE v1.0 (build ${{ github.run_number }})
           body: "Download MODE_v1.0.apk below and open it on your phone to install."
           files: app/build/outputs/apk/debug/MODE_v1.0.apk
@@ -112,7 +114,7 @@ jobs:
         run: |
           mkdir -p /tmp/logs && cp device.log logcat.log /tmp/logs/ 2>/dev/null || true
           echo "${{ job.status }} run ${{ github.run_number }} ${{ github.sha }}" > /tmp/logs/result.txt
-          cd /tmp/logs && git init -q && git checkout -q -b ci-logs-device
+          cd /tmp/logs && git init -q && git checkout -q -b mode-ci-logs-device
           git config user.name ci && git config user.email ci@users.noreply.github.com
           git add -A && git commit -qm "device log ${{ github.run_number }}"
-          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" ci-logs-device
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" mode-ci-logs-device
