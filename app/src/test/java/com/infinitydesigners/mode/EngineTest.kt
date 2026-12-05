@@ -86,7 +86,7 @@ class EngineTest {
         val p = Assessment.profile(thriving)
         val normal = input(p, ModeMix.single(ModeType.BEAST), intensity = 3)
         val ctx = RecContext(
-            signals = listOf(Signal(19998, 1, 1, 1, 5, 2, 2), Signal(19999, 2, 1, 2, 5, 2, 1), Signal(20000, 1, 2, 1, 4, 2, 2)),
+            signals = listOf(Signal(19998, 1, 1, 1, 5, 2, 2), Signal(19999, 1, 1, 2, 5, 2, 1), Signal(20000, 1, 2, 1, 4, 2, 2)),
             completion = emptyList(), emotions = emptyList(), today = 20000, currentMix = normal.mix, stage = Stage.TRANSFORMATION,
             adaptiveEnabled = true, supportEnabled = true, weeklyReviewDue = false,
         )
