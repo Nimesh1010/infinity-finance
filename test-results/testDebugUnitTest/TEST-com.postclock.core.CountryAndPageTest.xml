@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.postclock.core.CountryAndPageTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-11T17:28:34" hostname="runnervm5g69j" time="0.149">
+  <properties/>
+  <testcase name="pageCountryNeverAddsWindowsAndOnlyTargetsAppear" classname="com.postclock.core.CountryAndPageTest" time="0.013"/>
+  <testcase name="legacyProfileKeepsAudiencesAndAsksToConfirmPageCountry" classname="com.postclock.core.CountryAndPageTest" time="0.004"/>
+  <testcase name="twelveHourDisplayFollowsPhonePreference" classname="com.postclock.core.CountryAndPageTest" time="0.001"/>
+  <testcase name="catalogueHas249UniqueCodes" classname="com.postclock.core.CountryAndPageTest" time="0.023"/>
+  <testcase name="removedCountryCancelsItsAlertsAndSeparatePostsKeepOwnStatus" classname="com.postclock.core.CountryAndPageTest" time="0.019"/>
+  <testcase name="nightAlertAndPerOpportunitySwitch" classname="com.postclock.core.CountryAndPageTest" time="0.009"/>
+  <testcase name="fijiUsesLabelledRegionalOrGlobalFallback" classname="com.postclock.core.CountryAndPageTest" time="0.006"/>
+  <testcase name="searchAliasesCodesAndPunctuation" classname="com.postclock.core.CountryAndPageTest" time="0.07"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

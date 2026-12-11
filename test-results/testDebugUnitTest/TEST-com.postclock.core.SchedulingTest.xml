@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.postclock.core.SchedulingTest" tests="18" skipped="0" failures="0" errors="0" timestamp="2026-12-11T17:28:34" hostname="runnervm5g69j" time="0.116">
+  <properties/>
+  <testcase name="timeZoneBenchmarkForSaudiNotUae" classname="com.postclock.core.SchedulingTest" time="0.0"/>
+  <testcase name="presetsFileIsVersionedAndComplete" classname="com.postclock.core.SchedulingTest" time="0.0"/>
+  <testcase name="disjointAudiencesGetOneOpportunityPerMarket" classname="com.postclock.core.SchedulingTest" time="0.018"/>
+  <testcase name="daylightSavingGapShiftsForwardOnce" classname="com.postclock.core.SchedulingTest" time="0.007"/>
+  <testcase name="quarterHourAndHalfHourZones" classname="com.postclock.core.SchedulingTest" time="0.01"/>
+  <testcase name="weightsSplitAndCap" classname="com.postclock.core.SchedulingTest" time="0.002"/>
+  <testcase name="ukSeasonalAbbreviation" classname="com.postclock.core.SchedulingTest" time="0.003"/>
+  <testcase name="storiesUseLabelledFeedEstimate" classname="com.postclock.core.SchedulingTest" time="0.012"/>
+  <testcase name="indiaTikTokOffByDefaultButOverridable" classname="com.postclock.core.SchedulingTest" time="0.001"/>
+  <testcase name="overnightQuietHoursGiveAdvanceNotice" classname="com.postclock.core.SchedulingTest" time="0.002"/>
+  <testcase name="sriLankaTrialIsOptInAndKeepsFormatSpecificRules" classname="com.postclock.core.SchedulingTest" time="0.001"/>
+  <testcase name="repeatedHourUsesEarlierOffsetOnce" classname="com.postclock.core.SchedulingTest" time="0.008"/>
+  <testcase name="quietHoursNextViableSlot" classname="com.postclock.core.SchedulingTest" time="0.017"/>
+  <testcase name="serialisationRoundTrips" classname="com.postclock.core.SchedulingTest" time="0.007"/>
+  <testcase name="yourAnalyticsComeFirstAsOneAccountInput" classname="com.postclock.core.SchedulingTest" time="0.002"/>
+  <testcase name="recommendedDaysFollowResearch" classname="com.postclock.core.SchedulingTest" time="0.001"/>
+  <testcase name="crossMidnightWindowEndsExclusiveAndExactHourMatchesMinute" classname="com.postclock.core.SchedulingTest" time="0.0"/>
+  <testcase name="facebookRegionalAndFormatTablesOfferLabelledAlternative" classname="com.postclock.core.SchedulingTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.postclock.core.AlarmTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-11T17:28:34" hostname="runnervm5g69j" time="0.06">
+  <properties/>
+  <testcase name="pausedProfileAndUploadLead" classname="com.postclock.core.AlarmTest" time="0.004"/>
+  <testcase name="exactAlarmsUnavailableFallsBackToInexact" classname="com.postclock.core.AlarmTest" time="0.0"/>
+  <testcase name="duplicateBroadcastIsIgnored" classname="com.postclock.core.AlarmTest" time="0.016"/>
+  <testcase name="snoozeThenMarkPostedCancelsEverything" classname="com.postclock.core.AlarmTest" time="0.008"/>
+  <testcase name="postedHistorySurvivesCountryChange" classname="com.postclock.core.AlarmTest" time="0.009"/>
+  <testcase name="deniedNotificationAccessKeepsSchedule" classname="com.postclock.core.AlarmTest" time="0.005"/>
+  <testcase name="noDuplicateAlarmAfterEditsOrRestart" classname="com.postclock.core.AlarmTest" time="0.013"/>
+  <testcase name="rebootRebuildsExactlyOnce" classname="com.postclock.core.AlarmTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
