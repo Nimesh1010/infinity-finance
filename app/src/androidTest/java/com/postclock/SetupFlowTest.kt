@@ -49,9 +49,11 @@ class SetupFlowTest {
         waitUntil(timeout) { onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
 
     private fun ComposeTestRule.search(field: String, q: String) {
+        onNodeWithTag("setup-list").performScrollToNode(hasTestTag(field))
         onNodeWithTag(field).performTextClearance()
-        onNodeWithTag(field).performTextInput(q)
+        if (q.isNotEmpty()) onNodeWithTag(field).performTextInput(q)
         waitForIdle()
+        if (q.isNotEmpty()) onNodeWithTag("setup-list").performScrollToNode(hasTestTag(field.removeSuffix("-search") + "-result-0"))
     }
 
     @Test
@@ -86,6 +88,7 @@ class SetupFlowTest {
         compose.onNodeWithTag("target-result-0").assert(hasText("United Kingdom")).performClick()
         compose.onNodeWithTag("chip-US").assertExists()
         compose.onNodeWithTag("chip-GB").assertExists()
+        compose.search("target-search", "")
         compose.onNodeWithText("Eastern (New York)", substring = true).assertExists()
 
         // Back, search again, change the page country: audiences survive.

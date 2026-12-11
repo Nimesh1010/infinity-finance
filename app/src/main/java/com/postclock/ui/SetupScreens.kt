@@ -291,16 +291,8 @@ fun LazyListScope.targetItems(
             Text("Page based in ${catalog.name(draft.pageCountry)}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             TextButton(onClick = onChangePage, modifier = Modifier.testTag("change-page")) { Text("Change") }
         }
-        Hint("Only the countries you select here get posting times and reminders.")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (draft.pageCountry !in selected && catalog.get(draft.pageCountry) != null)
-                AssistChip(onClick = { add(listOf(draft.pageCountry)) }, label = { Text("Add ${catalog.name(draft.pageCountry)}") },
-                    modifier = Modifier.testTag("suggest-page"))
-            if (!selected.containsAll(listOf("US", "GB")))
-                AssistChip(onClick = { add(listOf("US", "GB")) }, label = { Text("Add US + UK") }, modifier = Modifier.testTag("suggest-usuk"))
-        }
+        SearchField(query, "target-search", onQuery)
         if (draft.audiences.isNotEmpty()) {
-            SectionTitle("Selected (${draft.audiences.size})")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 draft.audiences.forEach { a ->
                     InputChip(selected = true, onClick = { toggle(a.code) }, label = { Text(catalog.name(a.code)) },
@@ -308,9 +300,20 @@ fun LazyListScope.targetItems(
                         modifier = Modifier.heightIn(min = 48.dp).testTag("chip-${a.code}"))
                 }
             }
+        }
+        // While searching, keep results right under the field so they stay above the keyboard.
+        if (query.isBlank()) {
+            Hint("Only the countries you select get posting times and reminders.")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (draft.pageCountry !in selected && catalog.get(draft.pageCountry) != null)
+                    AssistChip(onClick = { add(listOf(draft.pageCountry)) }, label = { Text("Add ${catalog.name(draft.pageCountry)}") },
+                        modifier = Modifier.testTag("suggest-page"))
+                if (!selected.containsAll(listOf("US", "GB")))
+                    AssistChip(onClick = { add(listOf("US", "GB")) }, label = { Text("Add US + UK") }, modifier = Modifier.testTag("suggest-usuk"))
+            }
+            if (draft.audiences.isEmpty()) Hint("No countries selected yet.")
             draft.audiences.forEach { a -> ZoneReference(repo, a) { n -> onChange(draft.copy(audiences = draft.audiences.map { if (it.code == a.code) n else it })) } }
-        } else Hint("No countries selected yet.")
-        SearchField(query, "target-search", onQuery)
+        }
     }
     countryList(catalog, query, "target", { it in selected }, multi = true, onClick = { toggle(it) })
 }
