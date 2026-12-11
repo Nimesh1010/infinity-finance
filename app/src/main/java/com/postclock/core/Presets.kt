@@ -16,11 +16,12 @@ enum class Tier(val label: String, val order: Int) {
 }
 
 /** A measured day + window. [end] null = single-minute appointment. end 1440 = 24:00 (exclusive). end <= start = crosses midnight. */
-data class Slot(val day: DayOfWeek, val start: Int, val end: Int? = null) {
+data class Slot(val day: DayOfWeek, val start: Int, val end: Int? = null, val app: Int? = null) {
     val isExact get() = end == null
     val crossesMidnight get() = end != null && end <= start
     /** App-selected minute: the appointment itself, else the window midpoint. */
     val appMinute: Int get() = when {
+        app != null -> app
         end == null -> start
         crossesMidnight -> ((start + end + 1440) / 2) % 1440
         else -> (start + end) / 2
@@ -31,6 +32,7 @@ data class Slot(val day: DayOfWeek, val start: Int, val end: Int? = null) {
         fun fromJson(o: JObj): Slot = expand(o).first()
         fun expand(o: JObj): List<Slot> {
             val s = parseHhmm(o.str("start")); val e = o.strOrNull("end")?.let { parseHhmm(it) }
+            val app = o.strOrNull("app")?.let { parseHhmm(it) }
             val days = o.strs("days").flatMap { d ->
                 when (d) {
                     "DAILY" -> DayOfWeek.entries
@@ -38,7 +40,7 @@ data class Slot(val day: DayOfWeek, val start: Int, val end: Int? = null) {
                     else -> listOf(DAY_CODES[d] ?: error("Bad day $d"))
                 }
             }
-            return days.map { Slot(it, s, e) }
+            return days.map { Slot(it, s, e, app) }
         }
     }
 }
@@ -95,7 +97,30 @@ class PresetRepository(
     val matchedRegions: Map<String, String>,
     val regionLabels: Map<String, String>
 ) {
-    fun regionOf(country: String): String? = explicitRegions[country] ?: matchedRegions[country]
+    fun regionOf(country: String, zoneId: String? = null): String? = explicitRegions[country] ?: matchedRegions[country] ?: inferRegion(country, zoneId)
+
+    /** Matched region from the audience zone for markets without an explicit or listed mapping (e.g. Fiji -> Asia-Pacific). */
+    fun inferRegion(country: String, zoneId: String?): String? {
+        val z = zoneId ?: return null
+        val mea = setOf("Asia/Riyadh", "Asia/Dubai", "Asia/Qatar", "Asia/Kuwait", "Asia/Bahrain", "Asia/Muscat", "Asia/Baghdad", "Asia/Tehran",
+            "Asia/Jerusalem", "Asia/Amman", "Asia/Beirut", "Asia/Damascus", "Asia/Aden", "Asia/Gaza", "Asia/Hebron", "Asia/Tel_Aviv")
+        return when {
+            z in mea -> "MEA"
+            z.startsWith("Asia/") || z.startsWith("Australia/") || z.startsWith("Pacific/") -> "APAC"
+            z in setOf("Indian/Maldives", "Indian/Chagos", "Indian/Christmas", "Indian/Cocos") -> "APAC"
+            z.startsWith("Indian/") || z.startsWith("Africa/") -> "MEA"
+            z.startsWith("Europe/") || z.startsWith("Arctic/") -> "EU"
+            z.startsWith("Atlantic/") -> if (z in setOf("Atlantic/Bermuda")) "NA" else if (z in setOf("Atlantic/Stanley", "Atlantic/South_Georgia")) "LATAM" else "EU"
+            z.startsWith("America/") -> if (country in setOf("US", "CA", "GL", "PM", "BM", "UM")) "NA" else "LATAM"
+            else -> null
+        }
+    }
+
+    fun regionLabel(country: String, zoneId: String?): String? {
+        val r = regionOf(country, zoneId) ?: return null
+        val name = regionLabels[r] ?: r
+        return if (regionIsExplicit(country)) name else "$name, matched region"
+    }
     fun regionIsExplicit(country: String) = explicitRegions.containsKey(country)
 
     fun isAvailable(country: String, platform: Platform, overrides: Set<String>): Availability? {
@@ -108,8 +133,8 @@ class PresetRepository(
      * Records that apply to this audience country and format, ordered by priority:
      * country/format, country/platform, time-zone, local survey (opt-in), regional, global format, global platform.
      */
-    fun applicable(country: String, format: Format, optIns: Set<String>): List<PresetRecord> {
-        val region = regionOf(country)
+    fun applicable(country: String, format: Format, optIns: Set<String>, zoneId: String? = null): List<PresetRecord> {
+        val region = regionOf(country, zoneId)
         return records.filter { r ->
             format in r.formats && (r.optIn == null || r.optIn in optIns) && when (r.marketType) {
                 "country" -> country in r.marketCodes

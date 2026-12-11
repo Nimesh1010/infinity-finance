@@ -13,7 +13,11 @@ object TestSupport {
         val f = candidates.map { File(it) }.firstOrNull { it.exists() } ?: error("presets.json not found from ${File(".").absolutePath}")
         PresetRepository.parse(f.readText())
     }
-    val planner by lazy { Planner(presets) }
+    val catalog: CountryCatalog by lazy {
+        val f = listOf("src/main/assets/countries.tsv", "app/src/main/assets/countries.tsv").map { File(it) }.first { it.exists() }
+        CountryCatalog.parse(f.readText()).also { Countries.install(it) }
+    }
+    val planner by lazy { catalog; Planner(presets) }
 
     fun at(local: String, zone: String): Instant = LocalDateTime.parse(local).atZone(ZoneId.of(zone)).toInstant()
 

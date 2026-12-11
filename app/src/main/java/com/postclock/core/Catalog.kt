@@ -17,26 +17,26 @@ enum class Platform(val label: String, val packageName: String, val webUrl: Stri
 enum class Format(val platform: Platform, val label: String, val noun: String, val verb: String = "post") {
     FB_PHOTO(Platform.FACEBOOK, "Photo / quote graphic", "Facebook photo"),
     FB_TEXT(Platform.FACEBOOK, "Text post", "Facebook text post"),
-    FB_REEL(Platform.FACEBOOK, "Reel / video", "Facebook Reel"),
+    FB_REEL(Platform.FACEBOOK, "Reel / video", "Facebook Reel", "upload"),
     FB_STORY(Platform.FACEBOOK, "Story", "Facebook Story"),
-    YT_SHORT(Platform.YOUTUBE, "Short", "YouTube Short", "publish"),
-    YT_LONG(Platform.YOUTUBE, "Long video", "YouTube video", "publish"),
+    YT_SHORT(Platform.YOUTUBE, "Short", "YouTube Short", "upload"),
+    YT_LONG(Platform.YOUTUBE, "Long video", "YouTube video", "upload"),
     YT_LIVE(Platform.YOUTUBE, "Scheduled live", "YouTube live stream", "go live with"),
-    TT_VIDEO(Platform.TIKTOK, "Video", "TikTok video"),
+    TT_VIDEO(Platform.TIKTOK, "Video", "TikTok video", "upload"),
     TT_PHOTO(Platform.TIKTOK, "Photo post", "TikTok photo post"),
-    IG_REEL(Platform.INSTAGRAM, "Reel", "Instagram Reel"),
+    IG_REEL(Platform.INSTAGRAM, "Reel", "Instagram Reel", "upload"),
     IG_PHOTO(Platform.INSTAGRAM, "Photo", "Instagram photo"),
     IG_CAROUSEL(Platform.INSTAGRAM, "Carousel", "Instagram carousel"),
     IG_STORY(Platform.INSTAGRAM, "Story", "Instagram Story"),
     LI_TEXT(Platform.LINKEDIN, "Text", "LinkedIn text post"),
     LI_IMAGE(Platform.LINKEDIN, "Image", "LinkedIn image post"),
     LI_DOCUMENT(Platform.LINKEDIN, "Document", "LinkedIn document post"),
-    LI_VIDEO(Platform.LINKEDIN, "Video", "LinkedIn video"),
+    LI_VIDEO(Platform.LINKEDIN, "Video", "LinkedIn video", "upload"),
     PIN_IMAGE(Platform.PINTEREST, "Image Pin", "Pinterest image Pin"),
-    PIN_VIDEO(Platform.PINTEREST, "Video Pin", "Pinterest video Pin"),
+    PIN_VIDEO(Platform.PINTEREST, "Video Pin", "Pinterest video Pin", "upload"),
     X_TEXT(Platform.X, "Text", "X post"),
     X_IMAGE(Platform.X, "Image", "X image post"),
-    X_VIDEO(Platform.X, "Video", "X video post");
+    X_VIDEO(Platform.X, "Video", "X video post", "upload");
 
     val isStory: Boolean get() = this == FB_STORY || this == IG_STORY
     val isLongVideo: Boolean get() = this == YT_LONG
@@ -50,6 +50,12 @@ enum class Format(val platform: Platform, val label: String, val noun: String, v
         val n = if (isImage && Topic.BUSINESS_QUOTES in topics) noun.replace("photo post", "quote image").replace("photo", "quote image").replace("image Pin", "quote image Pin").replace("image post", "quote image") else noun
         return "Time to $verb your $n"
     }
+
+    fun displayNoun(topics: Set<Topic>): String = reminderText(topics).substringAfter("your ")
+
+    /** "Time to upload your TikTok video for the United States". */
+    fun reminderText(topics: Set<Topic>, markets: List<String>): String =
+        if (markets.isEmpty()) reminderText(topics) else "${reminderText(topics)} for ${Countries.joinNames(markets)}"
 
     companion object {
         fun of(platform: Platform) = entries.filter { it.platform == platform }
@@ -133,24 +139,41 @@ object CuratedZones : ZoneDirectory {
 }
 
 object Countries {
+    @Volatile var catalog: CountryCatalog? = null
+    fun install(c: CountryCatalog) { catalog = c }
+
     fun name(code: String): String = when (code) {
         "ACCOUNT" -> "All markets (account-wide)"
-        "GB" -> "United Kingdom"
-        "US" -> "United States"
-        "AE" -> "United Arab Emirates"
-        else -> Locale("", code).getDisplayCountry(Locale.ENGLISH).ifBlank { code }
+        else -> catalog?.get(code)?.name ?: when (code) {
+            "GB" -> "United Kingdom"; "US" -> "United States"; "AE" -> "United Arab Emirates"
+            else -> Locale("", code).getDisplayCountry(Locale.ENGLISH).ifBlank { code }
+        }
+    }
+
+    private val THE = setOf("United States", "United Kingdom", "United Arab Emirates", "Philippines", "Netherlands", "Bahamas", "Gambia",
+        "Maldives", "Central African Republic", "Dominican Republic", "Comoros", "Seychelles", "Caribbean Netherlands", "US Outlying Islands")
+
+    /** "the United States", "Sri Lanka", "the Cayman Islands". */
+    fun withArticle(code: String): String {
+        val n = name(code)
+        return if (n in THE || n.endsWith("Islands")) "the $n" else n
+    }
+
+    fun joinNames(codes: List<String>): String {
+        val n = codes.filter { it != "ACCOUNT" }.map { withArticle(it) }
+        return when (n.size) {
+            0 -> "all your markets"
+            1 -> n[0]
+            else -> n.dropLast(1).joinToString(", ") + " and " + n.last()
+        }
     }
 
     fun list(dir: ZoneDirectory): List<Country> =
         dir.allCountryCodes().mapNotNull { c -> dir.zonesFor(c).takeIf { it.isNotEmpty() }?.let { Country(c, name(c), it) } }
             .sortedBy { it.name }
 
-    /** Friendly city name for an IANA id, e.g. Asia/Colombo -> Colombo. */
-    fun city(zoneId: String): String = when (zoneId) {
-        "Asia/Kolkata" -> "India (Kolkata / New Delhi)"
-        "Pacific/Honolulu" -> "Honolulu"
-        else -> zoneId.substringAfterLast('/').replace('_', ' ')
-    }
+    /** Friendly city/zone name for an IANA id, e.g. America/New_York -> Eastern (New York). */
+    fun city(zoneId: String): String = ZoneLabels.label(zoneId)
 
     fun zoneLabel(zoneId: String): String = "${city(zoneId)} · ${zoneId}"
 

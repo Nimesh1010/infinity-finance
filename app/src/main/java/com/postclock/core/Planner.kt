@@ -73,8 +73,10 @@ class Planner(private val presets: PresetRepository) {
                 warnings?.add("${Countries.name(a.code)} excluded for ${format.platform.label}: availability entry dated ${blocked.asOf}.")
                 return@flatMap emptyList()
             }
-            val recs = if (effective == null || manualStory) emptyList() else presets.applicable(a.code, effective, profile.optIns)
-            zw.filter { it.country == a.code }.map { AudienceSource(a.code, Countries.safeZone(it.zoneId), it.weight, recs, feedEstimate) }
+            zw.filter { it.country == a.code }.map {
+                val recs = if (effective == null || manualStory) emptyList() else presets.applicable(a.code, effective, profile.optIns, it.zoneId)
+                AudienceSource(a.code, Countries.safeZone(it.zoneId), it.weight, recs, feedEstimate)
+            }
         }
     }
 
@@ -219,6 +221,19 @@ class Planner(private val presets: PresetRepository) {
         for (date in dates) {
             when (plan.marketMode) {
                 MarketMode.COMBINED -> build(profile, plan, settings, now, date, all, primary, "all", warnings)?.let { out.add(it) }
+                MarketMode.AUTO -> {
+                    // One shared reminder only when the target windows genuinely overlap; otherwise one opportunity per market.
+                    val shared = if (markets.size == 1) build(profile, plan, settings, now, date, all, primary, "all", warnings)
+                        else build(profile, plan, settings, now, date, all, primary, "all", ArrayList())
+                    if (shared != null && (markets.size == 1 || shared.matched.toSet().containsAll(markets))) out.add(shared.copy(alternatives = shared.alternatives.filterNot { it.label.startsWith("Second option") }))
+                    else if (markets.size > 1) for (m in markets) {
+                        build(profile, plan, settings, now, date, all.filter { it.country == m }, m, m, warnings)?.let { out.add(it) }
+                    }
+                }
+                MarketMode.ONE_MARKET -> {
+                    val m = plan.marketCode?.takeIf { it in markets } ?: primary
+                    build(profile, plan, settings, now, date, all.filter { it.country == m }, m, m, warnings)?.let { out.add(it) }
+                }
                 MarketMode.ROTATE -> {
                     val k = rotationIndex(profile, plan, date)
                     val m = markets[k % markets.size]
@@ -282,7 +297,9 @@ class Planner(private val presets: PresetRepository) {
         var quietNote: String? = null
         var best = cands.first()
         var notifyAt: Instant? = null
-        if (settings.quietHours != null && QuietHours.isQuiet(best.instant, settings)) {
+        if (settings.quietHours != null && QuietHours.isQuiet(best.instant, settings) && settings.quietPolicy == QuietPolicy.NIGHT_ALERT) {
+            quietNote = "Target peak ${Fmt.dayTime(best.instant, home)} is in your quiet hours. Night-time alert is on."
+        } else if (settings.quietHours != null && QuietHours.isQuiet(best.instant, settings)) {
             val original = best.instant
             if (settings.quietPolicy == QuietPolicy.NEXT_SLOT) {
                 val outside = cands.filter { !QuietHours.isQuiet(it.instant, settings) && it.instant.isAfter(original) && it.coverage > 0 }
@@ -294,7 +311,7 @@ class Planner(private val presets: PresetRepository) {
             }
             if (quietNote == null) {
                 notifyAt = QuietHours.headsUp(original, settings)
-                quietNote = "Publish time ${Fmt.dayTime(original, home)} is in your quiet hours. You'll get advance notice at ${Fmt.dayTime(notifyAt, home)}."
+                quietNote = "Target peak ${Fmt.dayTime(original, home)} is in your quiet hours. Earlier alert at ${Fmt.dayTime(notifyAt, home)}; you can turn on a night-time alert or pick another slot."
             }
         }
 
@@ -367,7 +384,13 @@ class Planner(private val presets: PresetRepository) {
         val pct = Math.round(best.coverage * 100)
         val reason = buildString {
             append(tier.label)
-            primaryRec?.let { if (tier != Tier.YOUR_CHOSEN_TIME) append(" · ${it.sourceTitle}") }
+            primaryRec?.let {
+                if (tier != Tier.YOUR_CHOSEN_TIME) {
+                    if (it.tier == Tier.REGIONAL_STUDY) presets.regionLabel(primary, anchorZone.id)?.let { r -> append(" ($r)") }
+                    if (it.tier == Tier.GLOBAL_BENCHMARK) append(" (applied in ${Countries.city(anchorZone.id)} time)")
+                    append(" · ${it.sourceTitle}")
+                }
+            }
             if (best.matched.isNotEmpty()) append(" · covers $matchedNames ($pct%)") else append(" · outside all suggested windows")
         }
         val local = t.atZone(anchorZone)
@@ -377,7 +400,8 @@ class Planner(private val presets: PresetRepository) {
             publishAt = t, anchorZone = anchorZone.id, anchorDate = date, anchorMinute = local.toLocalTime().minuteOfDay(),
             marketKey = marketKey, coverage = best.coverage, matched = best.matched, tier = tier, reason = reason,
             why = why.toString().trim(), limitations = limitations.toList(), sourceUrls = urls.toList(), alternatives = alts.distinctBy { it.instant },
-            notifyAt = notifyAt, quietNote = quietNote
+            notifyAt = notifyAt, quietNote = quietNote,
+            markets = if (marketKey == "all") sources.map { it.country }.distinct() else listOf(marketKey)
         )
     }
 }

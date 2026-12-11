@@ -42,7 +42,13 @@ data class Occurrence(
     val userEdited: Boolean = false,
     val postedAt: Instant? = null,
     val firedKeys: Set<String> = emptySet(),
-    val notificationBlocked: Boolean = false
+    val notificationBlocked: Boolean = false,
+    /** Target markets this opportunity is for (only selected markets ever appear). */
+    val markets: List<String> = emptyList(),
+    /** Per-opportunity reminder switch. */
+    val reminderOn: Boolean = true,
+    /** Ring at the target peak even inside quiet hours. */
+    val allowNight: Boolean = false
 ) {
     fun sameTiming(o: Occurrence) = publishAt == o.publishAt && notifyAt == o.notifyAt
 
@@ -53,7 +59,7 @@ data class Occurrence(
         "limitations" to limitations, "sourceUrls" to sourceUrls, "alternatives" to alternatives.map { it.toJson() },
         "notifyAt" to notifyAt?.epochSecond, "quietNote" to quietNote, "status" to status.name, "snoozeUntil" to snoozeUntil?.epochSecond,
         "version" to version, "userEdited" to userEdited, "postedAt" to postedAt?.epochSecond, "firedKeys" to firedKeys.toList(),
-        "notificationBlocked" to notificationBlocked
+        "notificationBlocked" to notificationBlocked, "markets" to markets, "reminderOn" to reminderOn, "allowNight" to allowNight
     ))
 
     companion object {
@@ -69,7 +75,8 @@ data class Occurrence(
                 notifyAt = o.long("notifyAt")?.let { Instant.ofEpochSecond(it) }, quietNote = o.strOrNull("quietNote"),
                 status = OccStatus.valueOf(o.strOrNull("status") ?: "PENDING"), snoozeUntil = o.long("snoozeUntil")?.let { Instant.ofEpochSecond(it) },
                 version = o.int("version", 1), userEdited = o.bool("userEdited"), postedAt = o.long("postedAt")?.let { Instant.ofEpochSecond(it) },
-                firedKeys = o.strs("firedKeys").toSet(), notificationBlocked = o.bool("notificationBlocked")
+                firedKeys = o.strs("firedKeys").toSet(), notificationBlocked = o.bool("notificationBlocked"),
+                markets = o.strs("markets"), reminderOn = o.bool("reminderOn", true), allowNight = o.bool("allowNight")
             )
         }
     }
@@ -114,8 +121,8 @@ object Reminders {
     /** True when the UI must warn that delivery may be delayed. */
     fun mayBeDelayed(preciseRequested: Boolean, canScheduleExact: Boolean) = alarmMode(preciseRequested, canScheduleExact) == AlarmMode.INEXACT
 
-    private fun quietAdjusted(t: Instant, s: AppSettings): Instant =
-        if (s.quietHours != null && s.quietPolicy == QuietPolicy.BEFORE_QUIET && QuietHours.isQuiet(t, s)) QuietHours.headsUp(t, s) else t
+    private fun quietAdjusted(t: Instant, s: AppSettings, o: Occurrence? = null): Instant =
+        if (o?.allowNight != true && s.quietHours != null && s.quietPolicy == QuietPolicy.BEFORE_QUIET && QuietHours.isQuiet(t, s)) QuietHours.headsUp(t, s) else t
 
     /** All alarms that should exist now. Final, paused or disabled items get none. */
     fun desiredAlarms(
@@ -127,26 +134,26 @@ object Reminders {
         val limit = now.plus(horizon)
         val out = ArrayList<AlarmSpec>()
         for (o in occurrences) {
-            if (o.status.isFinal) continue
+            if (o.status.isFinal || !o.reminderOn) continue
             val (profile, plan) = plans[o.profileId to o.planId] ?: continue
             if (profile.paused || !plan.enabled) continue
             if (o.status == OccStatus.SNOOZED) {
                 val s = o.snoozeUntil
                 if (s != null && s.isAfter(now)) out.add(AlarmSpec("${o.id}#SNOOZE", o.id, AlarmKind.SNOOZE, s, o.version))
                 // A snoozed preparation alert must not swallow a later publish alert.
-                val pub = o.notifyAt ?: quietAdjusted(o.publishAt, settings)
+                val pub = (if (o.allowNight) null else o.notifyAt) ?: quietAdjusted(o.publishAt, settings, o)
                 if (plan.publishAlert && pub.isAfter(s ?: now) && pub.isAfter(now) && !pub.isAfter(limit))
                     out.add(AlarmSpec("${o.id}#PUBLISH", o.id, AlarmKind.PUBLISH, pub, o.version))
                 continue
             }
             val specs = ArrayList<AlarmSpec>()
-            if (plan.publishAlert) specs.add(AlarmSpec("${o.id}#PUBLISH", o.id, AlarmKind.PUBLISH, o.notifyAt ?: quietAdjusted(o.publishAt, settings), o.version))
+            if (plan.publishAlert) specs.add(AlarmSpec("${o.id}#PUBLISH", o.id, AlarmKind.PUBLISH, (if (o.allowNight) null else o.notifyAt) ?: quietAdjusted(o.publishAt, settings, o), o.version))
             for (m in plan.prepMinutes.sorted()) {
-                val t = quietAdjusted(o.publishAt.minus(Duration.ofMinutes(m.toLong())), settings)
+                val t = quietAdjusted(o.publishAt.minus(Duration.ofMinutes(m.toLong())), settings, o)
                 specs.add(AlarmSpec("${o.id}#PREP$m", o.id, AlarmKind.PREP, t, o.version, m))
             }
             plan.uploadLeadMinutes?.takeIf { it > 0 && o.format.isLongVideo }?.let { m ->
-                val t = quietAdjusted(o.publishAt.minus(Duration.ofMinutes(m.toLong())), settings)
+                val t = quietAdjusted(o.publishAt.minus(Duration.ofMinutes(m.toLong())), settings, o)
                 specs.add(AlarmSpec("${o.id}#UPLOAD", o.id, AlarmKind.UPLOAD, t, o.version, m))
             }
             // Alerts moved to the same heads-up moment collapse into one.
@@ -219,8 +226,8 @@ object Reminders {
                 e == null -> p
                 e.status.isFinal || e.userEdited -> e
                 e.sameTiming(p) -> p.copy(status = e.status, snoozeUntil = e.snoozeUntil, version = e.version, firedKeys = e.firedKeys,
-                    notificationBlocked = e.notificationBlocked)
-                else -> p.copy(version = e.version + 1)
+                    notificationBlocked = e.notificationBlocked, reminderOn = e.reminderOn, allowNight = e.allowNight)
+                else -> p.copy(version = e.version + 1, reminderOn = e.reminderOn, allowNight = e.allowNight)
             }
         }
         for (e in existing) {

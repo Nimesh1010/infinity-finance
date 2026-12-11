@@ -7,12 +7,20 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 object Fmt {
-    private val dayTimeF = DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale.ENGLISH)
-    private val timeF = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
+    /** Follows the phone's 12/24-hour preference in the UI; data and tests stay 24-hour. */
+    @Volatile var h24: Boolean = true
+    private val t24 = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
+    private val t12 = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
+    private val dateF = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
     private val dayF = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)
 
-    fun dayTime(t: Instant, zone: ZoneId): String = dayTimeF.format(t.atZone(zone))
-    fun time(t: Instant, zone: ZoneId): String = timeF.format(t.atZone(zone))
+    fun dayTime(t: Instant, zone: ZoneId): String = "${dateF.format(t.atZone(zone))}, ${time(t, zone)}"
+    fun time(t: Instant, zone: ZoneId): String =
+        if (h24) t24.format(t.atZone(zone)) else t12.format(t.atZone(zone)).replace("AM", "am").replace("PM", "pm")
+    fun date(t: Instant, zone: ZoneId): String = dateF.format(t.atZone(zone))
+
+    /** "7:30 am · Mon 14 Dec" */
+    fun timeDate(t: Instant, zone: ZoneId): String = "${time(t, zone)} · ${date(t, zone)}"
 
     /** Seasonal abbreviation for the date, e.g. GMT or BST for London; falls back to the UTC offset. */
     fun abbreviation(t: Instant, zone: ZoneId): String {

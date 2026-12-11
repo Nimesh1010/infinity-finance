@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.postclock.alarm.AndroidAlarmGateway
 import com.postclock.alarm.Notifier
@@ -66,9 +67,10 @@ import java.time.ZonedDateTime
 // ================================================================================================ dashboard
 
 @Composable
-fun DashboardScreen(vm: MainViewModel, state: UiState, onOpen: (String) -> Unit, onSettings: () -> Unit, onAdd: () -> Unit) {
+fun DashboardScreen(vm: MainViewModel, state: UiState, onOpen: (String) -> Unit, onSettings: () -> Unit, onAdd: () -> Unit,
+                    onEditProfile: (String) -> Unit) {
     val ctx = LocalContext.current
-    val home = Countries.safeZone(state.settings.homeZone)
+    val home = java.time.ZoneId.systemDefault()
     val now = Instant.now()
     val today = now.atZone(home).toLocalDate()
     val visible = state.occurrences.filter { it.status != OccStatus.CANCELLED }
@@ -82,18 +84,18 @@ fun DashboardScreen(vm: MainViewModel, state: UiState, onOpen: (String) -> Unit,
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("PostClock") }, actions = {
-                TextButton(onClick = onSettings) { Text("Profiles") }
-                IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Settings") }
+            TopAppBar(title = { Text("Today") }, actions = {
+                IconButton(onClick = onSettings, modifier = Modifier.testTag("open-settings")) { Icon(Icons.Filled.Settings, "Settings") }
             })
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = onAdd, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("Add reminder") })
+            ExtendedFloatingActionButton(onClick = onAdd, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("Add reminder") },
+                modifier = Modifier.testTag("add-reminder"))
         }
     ) { inner ->
         LazyColumn(Modifier.padding(inner).fillMaxSize(), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp)) {
             item {
-                Hint("${Countries.name(state.settings.homeCountry)} · ${Fmt.clockLine(now, home)}")
+                Hint("Your time: ${Fmt.timeDate(now, home)} · ${Countries.city(home.id)}")
                 if (!state.settings.remindersEnabled) InfoCard(container = MaterialTheme.colorScheme.errorContainer) {
                     Text("All reminders are paused. Turn them on in Settings.")
                 }
@@ -108,22 +110,29 @@ fun DashboardScreen(vm: MainViewModel, state: UiState, onOpen: (String) -> Unit,
                     Text("Reminders may arrive a few minutes late.", style = MaterialTheme.typography.bodyMedium)
                     Hint(if (state.settings.preciseMode) "Precise reminders need exact-alarm access. Grant it in Settings." else "Turn on precise reminders in Settings for on-the-minute alerts.")
                 }
-                SectionTitle("Next post")
+                state.profiles.filter { !it.pageCountryConfirmed }.forEach { p ->
+                    InfoCard(container = MaterialTheme.colorScheme.secondaryContainer) {
+                        Text("Where is “${p.name}” based?")
+                        Hint("Please confirm the page country once. Your target countries and reminders stay as they are.")
+                        TextButton(onClick = { onEditProfile(p.id) }) { Text("Confirm page country") }
+                    }
+                }
+                SectionTitle("Next upload")
                 if (next == null) Hint("Nothing scheduled. Tap Add reminder or edit a profile.")
-                else InfoCard(container = MaterialTheme.colorScheme.primaryContainer) {
-                    Text(next.format.reminderText(state.profiles.firstOrNull { it.id == next.profileId }?.topics.orEmpty()),
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    if (next.title.isNotBlank()) Text(next.title)
-                    Text(Fmt.bothClocks(next.publishAt, home, Countries.safeZone(next.anchorZone)))
-                    Row(verticalAlignment = Alignment.CenterVertically) { TierPill(next.tier); Spacer(Modifier.padding(4.dp)); Hint(profileName(state, next)) }
-                    TextButton(onClick = { onOpen(next.id) }) { Text("Open post") }
+                else {
+                    UploadCard(next, { onOpen(next.id) }, state.profiles.firstOrNull { it.id == next.profileId }?.topics.orEmpty())
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { ctx.startActivity(Notifier.platformIntent(ctx, next.format.platform)) }) { Text("Open ${next.format.platform.label}") }
+                        OutlinedButton(onClick = { vm.run { markPosted(next.id) } }) { Text("Mark posted") }
+                        OutlinedButton(onClick = { onEditProfile(next.profileId) }) { Text("Edit profile") }
+                    }
                 }
                 SectionTitle("Today")
                 if (todays.isEmpty()) Hint("No posts today.")
             }
-            items(todays, key = { "t" + it.id }) { o -> OccurrenceRow(o, state.settings) { onOpen(o.id) } }
+            items(todays, key = { "t" + it.id }) { o -> UploadCard(o, { onOpen(o.id) }) }
             item { SectionTitle("This week") ; if (week.isEmpty()) Hint("No posts in the next 7 days.") }
-            items(week, key = { "w" + it.id }) { o -> OccurrenceRow(o, state.settings) { onOpen(o.id) } }
+            items(week, key = { "w" + it.id }) { o -> UploadCard(o, { onOpen(o.id) }) }
             if (state.warnings.isNotEmpty()) item {
                 SectionTitle("Planner notes")
                 state.warnings.take(8).forEach { Hint("• $it") }
@@ -140,7 +149,7 @@ private fun profileName(state: UiState, o: Occurrence) = state.profiles.firstOrN
 fun PostScreen(vm: MainViewModel, state: UiState, id: String, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val o = state.occurrences.firstOrNull { it.id == id }
-    val home = Countries.safeZone(state.settings.homeZone)
+    val home = java.time.ZoneId.systemDefault()
     var showWhy by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     Scaffold(topBar = {
@@ -154,12 +163,12 @@ fun PostScreen(vm: MainViewModel, state: UiState, id: String, onBack: () -> Unit
         val profile = state.profiles.firstOrNull { it.id == o.profileId }
         LazyColumn(Modifier.padding(inner).fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
             item {
-                Text(o.format.reminderText(profile?.topics.orEmpty()), style = MaterialTheme.typography.headlineSmall)
+                Text(o.format.reminderText(profile?.topics.orEmpty(), o.markets), style = MaterialTheme.typography.headlineSmall)
                 if (o.title.isNotBlank()) Text(o.title, style = MaterialTheme.typography.titleMedium)
                 Hint("${o.format.platform.label} · ${o.format.label} · ${profile?.name ?: ""}")
                 InfoCard {
-                    Text("Your time: ${Fmt.dayTime(o.publishAt, home)} (${Countries.city(home.id)})", style = MaterialTheme.typography.titleMedium)
-                    Text("Audience time: ${Fmt.dayTime(o.publishAt, aud)} ${Countries.city(aud.id)} (${Fmt.abbreviation(o.publishAt, aud)})")
+                    Text("${Fmt.timeDate(o.publishAt, home)} · Your time", style = MaterialTheme.typography.titleLarge)
+                    Text("${o.markets.joinToString { Countries.name(it) }}: ${Fmt.timeDate(o.publishAt, aud)} · ${Countries.city(aud.id)} (${Fmt.abbreviation(o.publishAt, aud)})")
                     Hint("Audience day: ${o.anchorDate.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }} ${o.anchorDate}")
                     o.notifyAt?.let { Hint("Reminder moved to ${Fmt.dayTime(it, home)} because of quiet hours.") }
                     Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -175,6 +184,10 @@ fun PostScreen(vm: MainViewModel, state: UiState, id: String, onBack: () -> Unit
                     OutlinedButton(onClick = { ctx.startActivity(Notifier.browserIntent(o.format.platform)) }) { Text("Open in browser") }
                 }
                 Hint("Opening a platform leaves this post pending until you mark it.")
+                if (!o.status.isFinal) {
+                    SwitchRow("Reminder for this opportunity", o.reminderOn) { on -> vm.run { setReminderOn(o.id, on) } }
+                    if (o.quietNote != null || o.allowNight) SwitchRow("Night-time alert", o.allowNight, "Ring at the target peak even in quiet hours.") { on -> vm.run { setAllowNight(o.id, on) } }
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!o.status.isFinal) {
                         Button(onClick = { vm.run { markPosted(o.id) } }) { Text("Mark posted") }
@@ -237,7 +250,7 @@ private fun EditTime(o: Occurrence, home: java.time.ZoneId, onSave: (Instant) ->
 
 @Composable
 fun AddReminderScreen(vm: MainViewModel, state: UiState, onBack: () -> Unit) {
-    val home = Countries.safeZone(state.settings.homeZone)
+    val home = java.time.ZoneId.systemDefault()
     var profileId by remember { mutableStateOf(state.profiles.firstOrNull()?.id) }
     var format by remember { mutableStateOf(Format.FB_PHOTO) }
     var platform by remember { mutableStateOf(Platform.FACEBOOK) }
@@ -257,14 +270,14 @@ fun AddReminderScreen(vm: MainViewModel, state: UiState, onBack: () -> Unit) {
                 ChipGroup(Format.of(platform), setOf(format), { it.label }) { format = it }
                 OutlinedTextField(title, { title = it }, label = { Text("Content title (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 SectionTitle("When")
-                DateField("Date on your clock (yyyy-mm-dd)", date) { date = it }
-                TimeField("Time on your clock (blank = suggest best time)", time, Modifier.fillMaxWidth()) { time = it }
+                DateField("Date, your time (yyyy-mm-dd)", date) { date = it }
+                TimeField("Time, your time (blank = suggest the best target time)", time, Modifier.fillMaxWidth()) { time = it }
                 Text("Preparation reminders", Modifier.padding(top = 8.dp))
                 ChipGroup(listOf(15, 30, 60), prep, { "$it min" }) { m -> prep = if (m in prep) prep - m else prep + m }
                 Spacer(Modifier.height(12.dp))
                 Button(enabled = profileId != null, onClick = {
                     val p = state.profiles.firstOrNull { it.id == profileId } ?: return@Button
-                    val primaryZone = Countries.safeZone(p.primary.zones.firstOrNull()?.zoneId)
+                    val primaryZone = Countries.safeZone(p.primary?.zones?.firstOrNull()?.zoneId ?: home.id)
                     val t = time
                     val (d, ut) = if (t != null) {
                         val at = ZonedDateTime.of(date, minuteToTime(t), home).withZoneSameInstant(primaryZone)
@@ -285,7 +298,7 @@ fun AddReminderScreen(vm: MainViewModel, state: UiState, onBack: () -> Unit) {
 // ================================================================================================ settings
 
 @Composable
-fun SettingsScreen(vm: MainViewModel, state: UiState, onBack: () -> Unit, onEditProfile: (String?) -> Unit, onHomeClock: () -> Unit) {
+fun SettingsScreen(vm: MainViewModel, state: UiState, onBack: () -> Unit, onEditProfile: (String?, Int) -> Unit) {
     val ctx = LocalContext.current
     val s = state.settings
     var testResult by remember { mutableStateOf<String?>(null) }
@@ -296,15 +309,13 @@ fun SettingsScreen(vm: MainViewModel, state: UiState, onBack: () -> Unit, onEdit
     Scaffold(topBar = {
         TopAppBar(title = { Text("Settings") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } })
     }) { inner ->
-        LazyColumn(Modifier.padding(inner).fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(Modifier.padding(inner).fillMaxSize().testTag("settings-list"), contentPadding = PaddingValues(16.dp)) {
             item {
-                SectionTitle("Home clock")
+                SectionTitle("Your time zone")
                 InfoCard {
-                    Text("${Countries.name(s.homeCountry)} / ${Countries.city(s.homeZone)}")
-                    Hint("Controls what you see and when quiet hours apply.")
-                    TextButton(onClick = onHomeClock) { Text("Change") }
+                    Text("${Countries.city(java.time.ZoneId.systemDefault().id)} · ${java.time.ZoneId.systemDefault().id}")
+                    Hint("Read from your phone automatically. Target times stay the same when you travel; only your local display and quiet hours move.")
                 }
-                SwitchRow("Clock follows the phone when I travel", s.followPhone) { vm.run { saveSettings(s.copy(followPhone = it)) } }
 
                 SectionTitle("Quiet hours")
                 QuietEditor(s) { ns -> vm.run { saveSettings(ns) } }
@@ -340,18 +351,20 @@ fun SettingsScreen(vm: MainViewModel, state: UiState, onBack: () -> Unit, onEdit
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(p.name, style = MaterialTheme.typography.titleMedium)
-                            Hint("${p.audiences.joinToString { Countries.name(it.code) }} · ${p.plans.size} formats" + if (p.paused) " · paused" else "")
+                            Hint("Page: ${Countries.name(p.pageCountry)}" + (if (p.pageCountryConfirmed) "" else " (please confirm)"))
+                            Hint("Targets: ${p.audiences.joinToString { Countries.name(it.code) }} · ${p.plans.size} formats" + if (p.paused) " · paused" else "")
                         }
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { onEditProfile(p.id) }) { Text("Edit") }
+                        TextButton(onClick = { onEditProfile(p.id, 3) }) { Text("Edit") }
+                        if (!p.pageCountryConfirmed) TextButton(onClick = { onEditProfile(p.id, 0) }) { Text("Confirm page country") }
                         TextButton(onClick = { vm.run { saveProfile(p.copy(paused = !p.paused)) } }) { Text(if (p.paused) "Resume" else "Pause") }
                         if (state.profiles.size > 1) TextButton(onClick = { vm.run { deleteProfile(p.id) } }) { Text("Delete") }
                     }
                 }
             }
             item {
-                OutlinedButton(onClick = { onEditProfile(null) }, modifier = Modifier.padding(top = 8.dp)) { Text("Add profile") }
+                OutlinedButton(onClick = { onEditProfile(null, 0) }, modifier = Modifier.padding(top = 8.dp).testTag("add-profile")) { Text("Add profile") }
                 SectionTitle("Research data")
                 Hint("Presets v${vm.repo.presets.version} · ${vm.repo.presets.records.size} records · reviewed ${vm.repo.presets.reviewDate}. Works offline; no social sign-in needed.")
                 Spacer(Modifier.height(32.dp))

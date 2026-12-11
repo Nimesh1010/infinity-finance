@@ -39,14 +39,15 @@ data class UiState(
     val settings: AppSettings = AppSettings(),
     val profiles: List<Profile> = emptyList(),
     val occurrences: List<Occurrence> = emptyList(),
-    val warnings: List<String> = emptyList()
+    val warnings: List<String> = emptyList(),
+    val draft: Profile? = null
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     val repo = Repo.get(app)
 
-    val state: StateFlow<UiState> = combine(repo.settingsFlow, repo.profilesFlow, repo.occurrencesFlow, repo.warnings) { s, p, o, w ->
-        UiState(true, s, p, o, w)
+    val state: StateFlow<UiState> = combine(repo.settingsFlow, repo.profilesFlow, repo.occurrencesFlow, repo.warnings, repo.draftFlow) { s, p, o, w, d ->
+        UiState(true, s, p, o, w, d)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, UiState())
 
     init {
@@ -62,8 +63,7 @@ sealed interface Screen {
     data object Home : Screen
     data class Post(val id: String) : Screen
     data object Settings : Screen
-    data object HomeClock : Screen
-    data class EditProfile(val id: String?) : Screen
+    data class EditProfile(val id: String?, val step: Int) : Screen
     data object AddReminder : Screen
 }
 
@@ -74,7 +74,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         openId.value = intent?.getStringExtra(Notifier.EXTRA_OCC)
+        com.postclock.core.Fmt.h24 = android.text.format.DateFormat.is24HourFormat(this)
+        vm.repo.catalog
         setContent { PostClockTheme { AppRoot(vm, openId) } }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        com.postclock.core.Fmt.h24 = android.text.format.DateFormat.is24HourFormat(this)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -101,7 +108,7 @@ fun AppRoot(vm: MainViewModel, openId: MutableState<String?>) {
         return
     }
     if (!state.settings.onboarded) {
-        SetupFlow(vm, state, existing = null, onboarding = true, onDone = {})
+        SetupFlow(vm, state, existing = null, onboarding = true, startStep = 0, onDone = {})
         return
     }
 
@@ -111,12 +118,11 @@ fun AppRoot(vm: MainViewModel, openId: MutableState<String?>) {
 
     when (val top = stack.last()) {
         Screen.Home -> DashboardScreen(vm, state, onOpen = { push(Screen.Post(it)) }, onSettings = { push(Screen.Settings) },
-            onAdd = { push(Screen.AddReminder) })
+            onAdd = { push(Screen.AddReminder) }, onEditProfile = { push(Screen.EditProfile(it, 3)) })
         is Screen.Post -> PostScreen(vm, state, top.id, onBack = { pop() })
-        Screen.Settings -> SettingsScreen(vm, state, onBack = { pop() }, onEditProfile = { push(Screen.EditProfile(it)) },
-            onHomeClock = { push(Screen.HomeClock) })
-        Screen.HomeClock -> HomeClockScreen(vm, state, onBack = { pop() })
-        is Screen.EditProfile -> SetupFlow(vm, state, existing = state.profiles.firstOrNull { it.id == top.id }, onboarding = false, onDone = { pop() })
+        Screen.Settings -> SettingsScreen(vm, state, onBack = { pop() }, onEditProfile = { id, step -> push(Screen.EditProfile(id, step)) })
+        is Screen.EditProfile -> SetupFlow(vm, state, existing = state.profiles.firstOrNull { it.id == top.id }, onboarding = false,
+            startStep = if (top.id == null) 0 else top.step, onDone = { pop() })
         Screen.AddReminder -> AddReminderScreen(vm, state, onBack = { pop() })
     }
 }

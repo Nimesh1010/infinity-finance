@@ -22,27 +22,33 @@ import java.time.ZoneId
 class SchedulingTest {
     private val colombo = ZoneId.of("Asia/Colombo")
 
-    @Test fun disjointAudiencesOfferPrimaryAndSecondOption() {
+    @Test fun disjointAudiencesGetOneOpportunityPerMarket() {
         val p = profile("LK", listOf(audience("LK", "Asia/Colombo"), audience("AU", "Australia/Sydney")),
             listOf(plan(Format.FB_PHOTO, DayOfWeek.THURSDAY)), optIns = setOf("lk_trial"))
-        val occ = onDate(planner.plan(p, settings(), at("2026-12-14T00:00", "UTC")), "2026-12-17").single()
-        assertEquals(at("2026-12-17T21:00", "Asia/Colombo"), occ.publishAt)
-        assertEquals(listOf("LK"), occ.matched)
+        val occs = onDate(planner.plan(p, settings(), at("2026-12-14T00:00", "UTC")), "2026-12-17")
+        assertEquals(2, occs.size)
+        val lk = occs.single { it.marketKey == "LK" }
+        val au = occs.single { it.marketKey == "AU" }
+        assertEquals(at("2026-12-17T21:00", "Asia/Colombo"), lk.publishAt)
+        assertEquals(Instant.parse("2026-12-17T08:30:00Z"), au.publishAt) // 18:30 AEST midpoint
+        assertEquals(listOf("AU"), au.markets)
+        // Forcing one shared upload keeps the primary peak and offers a labelled second option.
+        val shared = p.copy(plans = listOf(p.plans[0].copy(marketMode = MarketMode.COMBINED)))
+        val occ = onDate(planner.plan(shared, settings(), at("2026-12-14T00:00", "UTC")), "2026-12-17").single()
         assertEquals(0.5, occ.coverage, 1e-9)
-        val alt = occ.alternatives.single { it.label.contains("Australia") }
-        assertEquals(Instant.parse("2026-12-17T08:30:00Z"), alt.instant) // 18:30 AEST midpoint
-        assertEquals(listOf("AU"), alt.matched)
+        assertEquals(Instant.parse("2026-12-17T08:30:00Z"), occ.alternatives.single { it.label.contains("Australia") }.instant)
     }
 
     @Test fun quarterHourAndHalfHourZones() {
         val p = profile("NP", listOf(audience("NP", "Asia/Kathmandu"), audience("GB", "Europe/London")),
             listOf(plan(Format.FB_PHOTO, DayOfWeek.THURSDAY)))
-        val occ = onDate(planner.plan(p, settings(home = "Asia/Kathmandu"), at("2026-12-14T00:00", "UTC")), "2026-12-17").single()
+        val occs = onDate(planner.plan(p, settings(home = "Asia/Kathmandu"), at("2026-12-14T00:00", "UTC")), "2026-12-17")
+        val occ = occs.single { it.marketKey == "NP" }
         assertEquals(Instant.parse("2026-12-17T03:15:00Z"), occ.publishAt) // 09:00 Kathmandu (+05:45)
         assertEquals(Tier.GLOBAL_BENCHMARK, occ.tier)
-        val uk = occ.alternatives.single { it.label.contains("United Kingdom") }
-        assertEquals(Instant.parse("2026-12-17T18:00:00Z"), uk.instant)
-        assertEquals("23:45", Fmt.time(uk.instant, ZoneId.of("Asia/Kathmandu")))
+        val uk = occs.single { it.marketKey == "GB" }
+        assertEquals(Instant.parse("2026-12-17T18:00:00Z"), uk.publishAt)
+        assertEquals("23:45", Fmt.time(uk.publishAt, ZoneId.of("Asia/Kathmandu")))
         // A Kathmandu quarter-hour grid point lands exactly on London's 15:00 window start.
         val gb = planner.sources(p, Format.FB_PHOTO).single { it.country == "GB" }
         assertNotNull(planner.covers(gb, at("2026-12-17T20:45", "Asia/Kathmandu")))
@@ -98,7 +104,7 @@ class SchedulingTest {
 
         val before = settings(quiet = MinuteRange(21 * 60, 9 * 60 + 15))
         val o2 = onDate(planner.plan(p, before, at("2026-12-14T00:00", "UTC")), "2026-12-17").single()
-        assertEquals(at("2026-12-18T09:00", "Asia/Colombo"), o2.publishAt) // 22:30 NY midpoint
+        assertEquals(at("2026-12-18T07:30", "Asia/Colombo"), o2.publishAt) // 21:00 NY app-selected start
         assertEquals(at("2026-12-17T20:45", "Asia/Colombo"), o2.notifyAt)
     }
 

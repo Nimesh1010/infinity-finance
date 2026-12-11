@@ -38,6 +38,7 @@ class AcceptanceTest {
         assertEquals(Tier.LOCAL_SURVEY, occ.tier)
         assertEquals("GMT", Fmt.abbreviation(occ.publishAt, london))
         assertEquals("Time to post your Facebook quote image", occ.format.reminderText(p.topics))
+        assertEquals("Time to post your Facebook quote image for Sri Lanka and the United Kingdom", occ.format.reminderText(p.topics, occ.markets))
 
         val alarms = Reminders.desiredAlarms(listOf(occ), listOf(p), settings(), now)
         val prep = alarms.single { it.kind == AlarmKind.PREP }

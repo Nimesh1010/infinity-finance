@@ -10,6 +10,7 @@ import com.postclock.core.AlarmSpec
 import com.postclock.core.AltOption
 import com.postclock.core.AppSettings
 import com.postclock.core.Countries
+import com.postclock.core.CountryCatalog
 import com.postclock.core.MemoryRegistry
 import com.postclock.core.OccStatus
 import com.postclock.core.Occurrence
@@ -36,7 +37,11 @@ class Repo private constructor(private val ctx: Context) {
     val presets: PresetRepository by lazy {
         PresetRepository.parse(ctx.assets.open("presets.json").bufferedReader().use { it.readText() })
     }
-    val planner: Planner by lazy { Planner(presets) }
+    val planner: Planner by lazy { catalog; Planner(presets) }
+    /** Country catalogue from assets/countries.tsv; never depends on presets, network, GPS, SIM or permissions. */
+    val catalog: CountryCatalog by lazy {
+        CountryCatalog.parse(ctx.assets.open("countries.tsv").bufferedReader(Charsets.UTF_8).use { it.readText() }).also { Countries.install(it) }
+    }
     val zones: ZoneDirectory = AndroidZones
 
     private val _warnings = MutableStateFlow<List<String>>(emptyList())
@@ -44,11 +49,18 @@ class Repo private constructor(private val ctx: Context) {
 
     val settingsFlow: Flow<AppSettings> = dao.observeKv(K_SETTINGS).map { AppSettings.fromJson(it?.json) }
     val profilesFlow: Flow<List<Profile>> = dao.observeKv(K_PROFILES).map { Profile.listFromJson(it?.json) }
+    val draftFlow: Flow<Profile?> = dao.observeKv(K_DRAFT).map { e -> e?.json?.let { Profile.listFromJson(it).firstOrNull() } }
     val occurrencesFlow: Flow<List<Occurrence>> = dao.observeOcc().map { l -> l.mapNotNull { runCatching { Occurrence.fromJson(it.json) }.getOrNull() } }
 
     suspend fun settings(): AppSettings = AppSettings.fromJson(dao.kv(K_SETTINGS)?.json)
     suspend fun profiles(): List<Profile> = Profile.listFromJson(dao.kv(K_PROFILES)?.json)
     private suspend fun occurrences(): List<Occurrence> = dao.allOcc().mapNotNull { runCatching { Occurrence.fromJson(it.json) }.getOrNull() }
+
+    /** The phone's zone drives display and quiet hours; the stored value is only a fallback. */
+    private fun effective(s: AppSettings) = s.copy(homeZone = ZoneId.systemDefault().id)
+
+    suspend fun saveDraft(p: Profile) = dao.putKv(KvEntity(K_DRAFT, Profile.listToJson(listOf(p))))
+    private suspend fun clearDraft() = dao.putKv(KvEntity(K_DRAFT, ""))
 
     fun alarmMode(s: AppSettings): AlarmMode = Reminders.alarmMode(s.preciseMode, AndroidAlarmGateway.canScheduleExact(ctx))
 
@@ -57,6 +69,7 @@ class Repo private constructor(private val ctx: Context) {
     suspend fun completeOnboarding(settings: AppSettings, profile: Profile) = mutex.withLock {
         writeSettings(settings.copy(onboarded = true))
         writeProfiles(upsert(profiles(), profile))
+        clearDraft()
         regenerateLocked(setOf(profile.id))
         reconcileLocked(full = false)
     }
@@ -87,18 +100,25 @@ class Repo private constructor(private val ctx: Context) {
 
     /** App launch, worker refill, reboot, time or time-zone change. */
     suspend fun refresh(full: Boolean) = mutex.withLock {
+        migrateLocked()
         regenerateLocked(profiles().map { it.id }.toSet())
         reconcileLocked(full)
     }
 
-    suspend fun onSystemEvent(action: String?) {
-        if (action == "android.intent.action.TIMEZONE_CHANGED") mutex.withLock {
-            val s = settings()
-            if (s.followPhone && s.homeZone != ZoneId.systemDefault().id) writeSettings(s.copy(homeZone = ZoneId.systemDefault().id))
-            Unit
+    /** Phone time-zone or clock change: same target instants, new local display and quiet-hour handling. */
+    suspend fun onSystemEvent(@Suppress("UNUSED_PARAMETER") action: String?) = refresh(full = true)
+
+    /** Legacy "home country" was ambiguous: keep audiences and plans, seed the page country and ask once to confirm it. */
+    private suspend fun migrateLocked() {
+        val s = settings()
+        val list = profiles()
+        if (list.any { it.pageCountry.isBlank() }) {
+            writeProfiles(list.map { if (it.pageCountry.isBlank()) it.copy(pageCountry = s.homeCountry, pageCountryConfirmed = false) else it })
         }
-        refresh(full = true)
     }
+
+    suspend fun setReminderOn(id: String, on: Boolean) = update(id) { it.copy(reminderOn = on) }
+    suspend fun setAllowNight(id: String, on: Boolean) = update(id) { it.copy(allowNight = on, version = it.version + 1) }
 
     suspend fun snooze(id: String) = update(id) { Reminders.snooze(it, Instant.now()) }
     suspend fun markPosted(id: String) = update(id) { Reminders.markPosted(it, Instant.now()) }
@@ -132,7 +152,7 @@ class Repo private constructor(private val ctx: Context) {
     suspend fun handleAlarm(spec: AlarmSpec) = mutex.withLock {
         val all = occurrences()
         val o = all.firstOrNull { it.id == spec.occurrenceId }
-        val s = settings()
+        val s = effective(settings())
         val allowed = Notifier.canNotify(ctx)
         when (Reminders.onFire(o, spec, allowed, s.remindersEnabled)) {
             Reminders.FireDecision.NOTIFY -> {
@@ -153,7 +173,7 @@ class Repo private constructor(private val ctx: Context) {
     // ------------------------------------------------------------------ internals
 
     private suspend fun regenerateLocked(profileIds: Set<String>) {
-        val settings = settings()
+        val settings = effective(settings())
         val profiles = profiles()
         val now = Instant.now()
         val warnings = ArrayList<String>()
@@ -172,7 +192,7 @@ class Repo private constructor(private val ctx: Context) {
     }
 
     private suspend fun reconcileLocked(full: Boolean) {
-        val s = settings()
+        val s = effective(settings())
         val desired = Reminders.desiredAlarms(occurrences(), profiles(), s, Instant.now())
         val reg = MemoryRegistry()
         dao.alarms().forEach {
@@ -195,6 +215,7 @@ class Repo private constructor(private val ctx: Context) {
     companion object {
         private const val K_SETTINGS = "settings"
         private const val K_PROFILES = "profiles"
+        private const val K_DRAFT = "setupDraft"
         @Volatile private var instance: Repo? = null
         fun get(ctx: Context): Repo = instance ?: synchronized(this) { instance ?: Repo(ctx.applicationContext).also { instance = it } }
     }

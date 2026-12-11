@@ -45,7 +45,7 @@ jobs:
         run: |
           set -o pipefail
           chmod +x gradlew
-          ./gradlew --no-daemon testDebugUnitTest assembleDebug --stacktrace 2>&1 | tee build.log
+          ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleDebugAndroidTest --stacktrace 2>&1 | tee build.log
           cp app/build/outputs/apk/debug/app-debug.apk PostClock.apk
 
       - name: Save build log
@@ -59,18 +59,62 @@ jobs:
           git add -A && git commit -qm "build log ${{ github.run_number }}"
           git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" postclock-ci-logs
 
-      - name: Upload APK artifact
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
           name: PostClock-debug-apk
-          path: PostClock.apk
+          path: |
+            PostClock.apk
+            app/build/outputs/apk/androidTest/debug/*.apk
 
       - name: Publish APK as a release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: postclock-v1.0-build${{ github.run_number }}
+          tag_name: postclock-v1.1-build${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           make_latest: false
-          name: PostClock v1.0 (build ${{ github.run_number }})
+          name: PostClock v1.1 (build ${{ github.run_number }})
           body: "Download PostClock.apk below and open it on your phone to install."
           files: PostClock.apk
+
+  device-tests:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PostClock-debug-apk
+          path: apks
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Setup screens on a fresh emulator install
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            find apks -name '*.apk' | sort
+            adb install -r "$(find apks -name 'PostClock.apk' | head -1)"
+            adb install -r "$(find apks -name '*androidTest*.apk' | head -1)"
+            adb shell am instrument -w -r com.postclock.test/androidx.test.runner.AndroidJUnitRunner > device.log 2>&1 || true
+            adb logcat -d -s AndroidRuntime:E TestRunner:* PostClock:* > logcat.log 2>&1 || true
+            cat device.log
+            grep -q "OK (" device.log
+
+      - name: Save device test log
+        if: always()
+        run: |
+          mkdir -p /tmp/logs && cp device.log logcat.log /tmp/logs/ 2>/dev/null || true
+          echo "${{ job.status }} run ${{ github.run_number }} ${{ github.sha }}" > /tmp/logs/result.txt
+          cd /tmp/logs && git init -q && git checkout -q -b postclock-ci-logs-device
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm "device log ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" postclock-ci-logs-device

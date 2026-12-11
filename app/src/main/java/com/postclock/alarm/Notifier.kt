@@ -58,9 +58,10 @@ object Notifier {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
     fun show(ctx: Context, occ: Occurrence, spec: AlarmSpec, profile: Profile?, settings: AppSettings) {
-        val home = Countries.safeZone(settings.homeZone)
+        Fmt.h24 = android.text.format.DateFormat.is24HourFormat(ctx)
+        val home = java.time.ZoneId.systemDefault()
         val audience = Countries.safeZone(occ.anchorZone)
-        val action = occ.format.reminderText(profile?.topics.orEmpty())
+        val action = occ.format.reminderText(profile?.topics.orEmpty(), occ.markets)
         val title = when (spec.kind) {
             AlarmKind.PREP -> "In ${spec.minutesBefore} min: ${action.replaceFirstChar { it.lowercase() }.removePrefix("time to ")}"
             AlarmKind.UPLOAD -> "Upload now: ${occ.format.noun} publishes at ${Fmt.time(occ.publishAt, home)}"
@@ -69,8 +70,8 @@ object Notifier {
         }
         val body = buildString {
             if (occ.title.isNotBlank()) append(occ.title).append('\n')
-            append(Fmt.bothClocks(occ.publishAt, home, audience))
-            if (Fmt.weekdayDiffers(occ.publishAt, home, audience)) append("\nAudience day: ${occ.anchorDate.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }}")
+            append("${Fmt.timeDate(occ.publishAt, audience)} in ${Countries.city(audience.id)}")
+            append("\n${Fmt.timeDate(occ.publishAt, home)} your time")
             profile?.let { append("\nProfile: ${it.name}") }
         }
         val id = notificationId(occ.id)

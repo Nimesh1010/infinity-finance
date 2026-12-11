@@ -44,9 +44,15 @@ data class AudienceCountry(val code: String, val zones: List<AudienceZone>, val 
 }
 
 enum class ScheduleMode(val label: String) { RECOMMENDED("Recommended days"), EVERY_DAY("Every day"), WEEKDAYS("Selected weekdays"), ONE_OFF("One-off post") }
-enum class MarketMode(val label: String) { COMBINED("One post for all markets"), ROTATE("Rotate markets"), SEPARATE("Separate post per market") }
+enum class MarketMode(val label: String) {
+    AUTO("Shared when peaks overlap, else one per market"),
+    COMBINED("One shared upload"),
+    ONE_MARKET("One market for this format"),
+    SEPARATE("Separate opportunity per market"),
+    ROTATE("Rotate markets")
+}
 enum class StoryTiming { FEED_ESTIMATE, MANUAL }
-enum class QuietPolicy(val label: String) { BEFORE_QUIET("Advance notice before quiet hours"), NEXT_SLOT("Move to next viable slot") }
+enum class QuietPolicy(val label: String) { BEFORE_QUIET("Earlier alert before quiet hours"), NIGHT_ALERT("Ring at night anyway"), NEXT_SLOT("Choose the next slot outside quiet hours") }
 
 data class FormatPlan(
     val id: String,
@@ -62,7 +68,8 @@ data class FormatPlan(
     val publishAlert: Boolean = true,
     val prepMinutes: Set<Int> = emptySet(),
     val uploadLeadMinutes: Int? = null,
-    val marketMode: MarketMode = MarketMode.COMBINED,
+    val marketMode: MarketMode = MarketMode.AUTO,
+    val marketCode: String? = null,
     val storyTiming: StoryTiming = StoryTiming.FEED_ESTIMATE,
     val title: String = "",
     val enabled: Boolean = true,
@@ -72,7 +79,7 @@ data class FormatPlan(
         "id" to id, "format" to format.name, "mode" to mode.name, "weekdays" to weekdays.sorted().map { it.code() },
         "perWeek" to perWeek, "oneOffDate" to oneOffDate?.toString(), "userTime" to userTime?.let { hhmm(it) },
         "postingHours" to postingHours?.toJson(), "publishAlert" to publishAlert, "prep" to prepMinutes.sorted(),
-        "uploadLead" to uploadLeadMinutes, "marketMode" to marketMode.name, "storyTiming" to storyTiming.name,
+        "uploadLead" to uploadLeadMinutes, "marketMode" to marketMode.name, "marketCode" to marketCode, "storyTiming" to storyTiming.name,
         "title" to title, "enabled" to enabled, "createdOn" to createdOn.toString()
     )
     companion object {
@@ -82,7 +89,7 @@ data class FormatPlan(
             oneOffDate = o.strOrNull("oneOffDate")?.let { LocalDate.parse(it) }, userTime = parseHhmmOrNull(o.strOrNull("userTime")),
             postingHours = MinuteRange.fromJson(o.obj("postingHours")), publishAlert = o.bool("publishAlert", true),
             prepMinutes = o.list("prep").mapNotNull { (it as? Number)?.toInt() }.toSet(), uploadLeadMinutes = o.intOrNull("uploadLead"),
-            marketMode = MarketMode.valueOf(o.strOrNull("marketMode") ?: "COMBINED"),
+            marketMode = MarketMode.valueOf(o.strOrNull("marketMode") ?: "COMBINED"), marketCode = o.strOrNull("marketCode"),
             storyTiming = StoryTiming.valueOf(o.strOrNull("storyTiming") ?: "FEED_ESTIMATE"),
             title = o.strOrNull("title") ?: "", enabled = o.bool("enabled", true),
             createdOn = o.strOrNull("createdOn")?.let { LocalDate.parse(it) } ?: LocalDate.of(2026, 1, 5)
@@ -103,6 +110,7 @@ data class PersonalAnalytics(val platform: Platform, val formats: Set<Format>, v
 data class Profile(
     val id: String,
     val name: String,
+    /** Target audience countries. Only these contribute posting windows. */
     val audiences: List<AudienceCountry>,
     val primaryCode: String,
     val topics: Set<Topic> = emptySet(),
@@ -114,15 +122,19 @@ data class Profile(
     /** Country/platform pairs the creator explicitly enabled despite an availability entry, e.g. "IN:TIKTOK". */
     val availabilityOverrides: Set<String> = emptySet(),
     val analytics: List<PersonalAnalytics> = emptyList(),
-    val paused: Boolean = false
+    val paused: Boolean = false,
+    /** Where this page/channel is based (ISO 3166-1 alpha-2). Describes the page; never adds a posting window. */
+    val pageCountry: String = "",
+    val pageCountryConfirmed: Boolean = true
 ) {
-    val primary: AudienceCountry get() = audiences.firstOrNull { it.code == primaryCode } ?: audiences.first()
+    val primary: AudienceCountry? get() = audiences.firstOrNull { it.code == primaryCode } ?: audiences.firstOrNull()
 
     fun toJson(): JObj = mapOf(
         "id" to id, "name" to name, "audiences" to audiences.map { it.toJson() }, "primary" to primaryCode,
         "topics" to topics.map { it.name }, "customTopic" to customTopic, "audienceTypes" to audienceTypes.map { it.name },
         "plans" to plans.map { it.toJson() }, "optIns" to optIns.toList(), "availabilityOverrides" to availabilityOverrides.toList(),
-        "analytics" to analytics.map { it.toJson() }, "paused" to paused
+        "analytics" to analytics.map { it.toJson() }, "paused" to paused,
+        "pageCountry" to pageCountry, "pageCountryConfirmed" to pageCountryConfirmed
     )
     companion object {
         fun fromJson(o: JObj) = Profile(
@@ -131,7 +143,10 @@ data class Profile(
             customTopic = o.strOrNull("customTopic") ?: "", audienceTypes = o.strs("audienceTypes").map { AudienceType.valueOf(it) }.toSet(),
             plans = o.objs("plans").map { FormatPlan.fromJson(it) }, optIns = o.strs("optIns").toSet(),
             availabilityOverrides = o.strs("availabilityOverrides").toSet(),
-            analytics = o.objs("analytics").map { PersonalAnalytics.fromJson(it) }, paused = o.bool("paused")
+            analytics = o.objs("analytics").map { PersonalAnalytics.fromJson(it) }, paused = o.bool("paused"),
+            pageCountry = o.strOrNull("pageCountry") ?: "",
+            // Legacy profiles had only an ambiguous "home country": ask once to confirm the page country.
+            pageCountryConfirmed = o.strOrNull("pageCountry") != null && o.bool("pageCountryConfirmed", true)
         )
         fun listToJson(list: List<Profile>) = Json.stringify(list.map { it.toJson() })
         @Suppress("UNCHECKED_CAST")

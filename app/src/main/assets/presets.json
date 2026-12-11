@@ -50,12 +50,12 @@
      "limitation": "Historical 2021 test option. Newer regional data stays available."},
 
     {"id": "us-tt-nolyn", "platforms": ["TIKTOK"], "formats": ["TT_VIDEO", "TT_PHOTO"],
-     "market": {"type": "country", "codes": ["US"]}, "slots": [{"days": ["DAILY"], "start": "21:00", "end": "24:00"}],
-     "highlight": {"days": ["SUN"], "start": "22:30"},
+     "market": {"type": "country", "codes": ["US"]}, "slots": [{"days": ["DAILY"], "start": "21:00", "end": "24:00", "app": "21:00"}],
+     "highlight": {"days": ["SUN"], "start": "21:00"},
      "clock": {"type": "zone", "zone": "America/New_York", "label": "US Eastern (America/New_York)"},
      "tier": "COUNTRY_STUDY", "rank": 20, "source": "US",
      "measured": "2,369 posts from 52 US brand/creator accounts: promising 21:00–24:00 Eastern window. Sunday strongest in a separate day-of-week analysis.",
-     "limitation": "Small brand sample (52 accounts)."},
+     "limitation": "Small brand sample (52 accounts). App-selected start of the window (21:00) rather than the midpoint, as a practical evening time.", "note": "App-selected minute is kept separately from the source window."},
 
     {"id": "ca-tt", "platforms": ["TIKTOK"], "formats": ["TT_VIDEO", "TT_PHOTO"], "market": {"type": "country", "codes": ["CA"]},
      "slots": [{"days": ["WEEKDAYS"], "start": "07:00", "end": "10:00"}],
