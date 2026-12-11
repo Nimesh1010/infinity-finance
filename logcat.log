@@ -1,0 +1,5 @@
+--------- beginning of main
+12-11 17:31:23.342  2625  3239 I TestRunner: run started: 1 tests
+12-11 17:31:23.345  2625  3239 I TestRunner: started: pickersPersistOfflineAndSecondProfileIsSeparate(com.postclock.SetupFlowTest)
+12-11 17:31:46.993  2625  3239 I TestRunner: finished: pickersPersistOfflineAndSecondProfileIsSeparate(com.postclock.SetupFlowTest)
+12-11 17:31:47.005  2625  3239 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored
