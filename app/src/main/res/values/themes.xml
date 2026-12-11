@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.PostClock" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#FF14365C</item>
+        <item name="android:windowBackground">#FFF7F8FA</item>
+    </style>
+</resources>
