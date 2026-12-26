@@ -147,7 +147,10 @@ class StorageTest {
         repo.record(done, today, HabitLog(done, today, confirmed = true))
         listOf(open, secret, done).forEach { c.reminders.deliver("habit-$it", "test-${System.nanoTime()}") }
         Thread.sleep(1000)
-        val texts = manager.activeNotifications.map { it.notification.extras.getString("android.text") }.toSet()
+        // Android may add its own group summary, which carries no text.
+        val texts = manager.activeNotifications
+            .filter { it.notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY == 0 }
+            .map { it.notification.extras.getString("android.text") }.toSet()
         assertEquals(setOf("Read", "You have a reminder waiting."), texts)
 
         // During sleeping hours nothing is shown.
