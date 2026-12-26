@@ -22,6 +22,8 @@ android {
     }
 
     signingConfigs {
+        // CI names its persistent debug key here, so every build carries the same signature.
+        System.getenv("INFINITY_DEBUG_KEYSTORE_FILE")?.let { path -> getByName("debug").storeFile = file(path) }
         // Release credentials come only from the environment (GitHub Secrets). Nothing is stored here.
         System.getenv("INFINITY_KEYSTORE_FILE")?.let { path ->
             create("release") {

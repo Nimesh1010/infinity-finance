@@ -52,20 +52,21 @@ jobs:
         id: key
         uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
-          key: infinity-discipline-debug-key-v1
+          path: ~/infinity-signing/debug.keystore
+          key: infinity-discipline-debug-key-v2
 
       - name: Prepare the debug signing key
         env:
           DEBUG_KEYSTORE: ${{ secrets.INFINITY_DEBUG_KEYSTORE }}
         run: |
-          mkdir -p ~/.android
+          mkdir -p ~/infinity-signing
           if [ -n "$DEBUG_KEYSTORE" ]; then
-            echo "$DEBUG_KEYSTORE" | base64 -d > ~/.android/debug.keystore
-          elif [ ! -f ~/.android/debug.keystore ]; then
-            keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android \
+            echo "$DEBUG_KEYSTORE" | base64 -d > ~/infinity-signing/debug.keystore
+          elif [ ! -f ~/infinity-signing/debug.keystore ]; then
+            keytool -genkeypair -keystore ~/infinity-signing/debug.keystore -storepass android -keypass android \
               -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Infinity Discipline Debug, O=Infinity Group"
           fi
+          echo "INFINITY_DEBUG_KEYSTORE_FILE=$HOME/infinity-signing/debug.keystore" >> "$GITHUB_ENV"
 
       - name: Unit tests
         run: ./gradlew testDebugUnitTest

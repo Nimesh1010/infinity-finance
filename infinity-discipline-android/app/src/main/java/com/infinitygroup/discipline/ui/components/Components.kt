@@ -237,8 +237,10 @@ fun MainButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = t
 
 @Composable
 fun SideButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, danger: Boolean = false, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    val ink = if (!enabled) p.muted.copy(alpha = 0.5f) else if (danger) p.negative else p.text
     OutlinedButton(onClick, modifier.fillMaxWidth().heightIn(min = 50.dp), enabled = enabled, shape = RoundedCornerShape(18.dp)) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = LocalPalette.current.run { if (!enabled) muted.copy(alpha = 0.5f) else if (danger) negative else text })
+        Text(text, style = MaterialTheme.typography.labelLarge, color = ink)
     }
 }
 
