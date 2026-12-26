@@ -1,0 +1,5 @@
+<resources>
+    <color name="launcher_background">#101114</color>
+    <color name="window_background">#101114</color>
+    <color name="accent">#C4A882</color>
+</resources>

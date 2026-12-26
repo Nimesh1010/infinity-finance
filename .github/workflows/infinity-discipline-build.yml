@@ -1,0 +1,147 @@
+name: Infinity Discipline - debug APK
+
+on:
+  push:
+    branches: [ feature/infinity-discipline-os ]
+    paths:
+      - infinity-discipline-android/**
+      - .github/workflows/infinity-discipline-build.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: infinity-discipline-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: infinity-discipline-android
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      INFINITY_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up the Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" > /dev/null
+
+      - name: Validate the Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      # Updates install over an older version only when both carry the same signature.
+      # The optional INFINITY_DEBUG_KEYSTORE secret (base64) is permanent. The cache is a fallback
+      # that GitHub removes after 7 days without a build.
+      - name: Restore the debug signing key
+        id: key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: infinity-discipline-debug-key-v1
+
+      - name: Prepare the debug signing key
+        env:
+          DEBUG_KEYSTORE: ${{ secrets.INFINITY_DEBUG_KEYSTORE }}
+        run: |
+          mkdir -p ~/.android
+          if [ -n "$DEBUG_KEYSTORE" ]; then
+            echo "$DEBUG_KEYSTORE" | base64 -d > ~/.android/debug.keystore
+          elif [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Infinity Discipline Debug, O=Infinity Group"
+          fi
+
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest
+
+      - name: Android lint
+        run: ./gradlew lintDebug
+
+      - name: Build the debug APK
+        run: |
+          ./gradlew assembleDebug assembleDebugAndroidTest
+          mkdir -p out
+          cp app/build/outputs/apk/debug/app-debug.apk out/Infinity-Discipline-v1.0.0-debug.apk
+          cp app/build/outputs/apk/androidTest/debug/*.apk out/tests.apk
+          (cd out && sha256sum Infinity-Discipline-v1.0.0-debug.apk > SHA256.txt)
+          cp -r app/schemas out/schemas
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Infinity-Discipline-v1.0.0-debug
+          path: infinity-discipline-android/out/Infinity-Discipline-v1.0.0-debug.apk
+          if-no-files-found: error
+
+      - name: Upload files for the device tests
+        uses: actions/upload-artifact@v4
+        with:
+          name: infinity-discipline-device-input
+          path: infinity-discipline-android/out
+          retention-days: 3
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: infinity-discipline-reports
+          path: infinity-discipline-android/app/build/reports
+          if-no-files-found: ignore
+
+  device-tests:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: infinity-discipline-device-input
+          path: input
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Device tests on a fresh install
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash infinity-discipline-android/tools/device_tests.sh input
+
+      # Test screenshots, schema and APK, overwritten by every run. Contains test data only.
+      - name: Publish test output
+        if: always()
+        run: |
+          rm -f input/tests.apk
+          cd input && git init -q && git checkout -q -b infinity-discipline-ci-output
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          echo "run ${{ github.run_number }} commit ${{ github.sha }} device-tests ${{ job.status }}" > RESULT.txt
+          git add -A && git commit -qm "Output of run ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" infinity-discipline-ci-output

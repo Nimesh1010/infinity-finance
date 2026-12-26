@@ -1,0 +1,20 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+
+# Signing material must never be committed
+*.jks
+*.keystore
+*.p12
+keystore.properties
+
+# Personal setup presets stay on your own device
+*preset*.json
+!docs/example-setup.json
+
+# Backups
+*.infinitybackup

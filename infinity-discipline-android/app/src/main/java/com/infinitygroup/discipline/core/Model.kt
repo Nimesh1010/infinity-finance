@@ -1,0 +1,20 @@
+package com.infinitygroup.discipline.core
+
+/** How a habit is measured. Each type has its own completion rule in [ScoringEngine]. */
+enum class MeasurementType { YES_NO, DURATION, QUANTITY, MINIMUM, MAXIMUM, AVOIDANCE, SCHEDULED }
+
+enum class HabitCategory { HEALTH, FITNESS, PRODUCTIVITY, FINANCE, RECOVERY, EDUCATION, RELATIONSHIPS, PERSONAL, CUSTOM }
+
+enum class HabitStatus { PENDING, COMPLETED, PARTIAL, MISSED, EXCUSED, NOT_SCHEDULED }
+
+enum class TrackerType { SMOKING, PORNOGRAPHY, ALCOHOL, SOCIAL_MEDIA, SPENDING, CUSTOM }
+
+enum class Trigger { BOREDOM, STRESS, LONELINESS, BEDTIME, SOCIAL_MEDIA, FRIENDS, FATIGUE, ALCOHOL, ROUTINE, OTHER }
+
+enum class UrgeActivity { WATER, LEAVE_ROOM, WALK, BREATHING, REASONS, PRODUCTIVE, CONTACT }
+
+enum class UrgeOutcome { IN_PROGRESS, MANAGED, NOT_MANAGED }
+
+enum class DayRating { EXCEPTIONAL, EXCELLENT, STRONG, IMPROVING, ATTENTION, RESET }
+
+enum class GoalSource { MANUAL, TRACKER_STREAK, HABIT_COMPLETIONS, MONTHLY_DISCIPLINE }

@@ -1,0 +1,18 @@
+<resources>
+    <string-array name="daily_statements">
+        <item>Keep the promise you made to yourself this morning.</item>
+        <item>Small actions, repeated, become who you are.</item>
+        <item>Do the important thing before the easy thing.</item>
+        <item>You only need to win the next hour.</item>
+        <item>A missed day is information. Use it and carry on.</item>
+        <item>Plan the evening and the morning takes care of itself.</item>
+        <item>Discipline is choosing what you want most over what you want now.</item>
+        <item>Finish one thing completely before starting the next.</item>
+        <item>Rest is part of the work when you plan it.</item>
+        <item>Be honest with the record. It is there to help you.</item>
+        <item>What you repeat today, you strengthen for tomorrow.</item>
+        <item>Protect your attention. It is your most valuable asset.</item>
+        <item>Progress is quieter than motivation, and it lasts longer.</item>
+        <item>Begin before you feel ready.</item>
+    </string-array>
+</resources>

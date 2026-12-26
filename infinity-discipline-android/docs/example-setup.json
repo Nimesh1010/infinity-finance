@@ -1,0 +1,15 @@
+{
+  "name": "Alex",
+  "currency": "LKR",
+  "wakeTime": "06:30",
+  "bedtime": "22:30",
+  "sleepTargetHours": 8,
+  "workingHours": 8,
+  "gymTime": "19:00",
+  "gymDays": ["MON", "TUE", "WED", "FRI", "SAT"],
+  "monthlySpendingLimit": 0,
+  "monthlySavingsTarget": 0,
+  "longTermSavingsTarget": 0,
+  "recoveryTrackers": ["SMOKING"],
+  "cigarettesPerDay": 1
+}
