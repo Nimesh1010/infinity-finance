@@ -280,11 +280,11 @@ fun Field(
     OutlinedTextField(
         value, onChange, modifier.fillMaxWidth(),
         label = { Text(label) },
-        placeholder = if (placeholder.isEmpty()) null else { { Text(placeholder) } },
+        placeholder = placeholder.takeIf { it.isNotEmpty() }?.let { { Text(it) } },
         singleLine = lines == 1, minLines = lines, maxLines = if (lines == 1) 1 else 8,
         isError = error != null,
         supportingText = error?.let { { Text(it) } },
-        suffix = if (suffix.isEmpty()) null else { { Text(suffix) } },
+        suffix = suffix.takeIf { it.isNotEmpty() }?.let { { Text(it) } },
         keyboardOptions = KeyboardOptions(
             keyboardType = keyboard,
             capitalization = if (keyboard == KeyboardType.Text) KeyboardCapitalization.Sentences else KeyboardCapitalization.None,
@@ -297,7 +297,7 @@ fun Field(
 @Composable
 fun ToggleRow(title: String, about: String?, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().toggleable(checked, enabled, Role.Switch, onChange).heightIn(min = 56.dp).padding(vertical = 8.dp),
+        Modifier.fillMaxWidth().toggleable(checked, enabled, Role.Switch, onValueChange = onChange).heightIn(min = 56.dp).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {

@@ -106,7 +106,7 @@ private fun IntensityPicker(title: String, value: Int, onChange: (Int) -> Unit) 
 }
 
 @Composable
-private fun UrgeActive(snap: Snapshot, session: UrgeSession, now: Instant, vm: UrgeViewModel, onCheckIn: () -> Unit) {
+private fun ColumnScope.UrgeActive(snap: Snapshot, session: UrgeSession, now: Instant, vm: UrgeViewModel, onCheckIn: () -> Unit) {
     val ctx = LocalContext.current
     val end = session.timerEndsAt
     if (end != null) {
