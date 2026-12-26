@@ -131,4 +131,31 @@ class StorageTest {
         assertFalse(c.settings.claimDelivery("morning", "2027-01-03T06:30"))
         assertTrue(c.settings.claimDelivery("morning", "2027-01-04T06:30"))
     }
+
+    @Test fun remindersAppearWithoutNamingPrivateHabits() = runBlocking {
+        val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            instrumentation.uiAutomation.grantRuntimePermission(app.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+        val manager = app.getSystemService(android.app.NotificationManager::class.java)
+        manager.cancelAll()
+        // Equal bedtime and wake-up time means no quiet hours, so the test passes at any time of day.
+        dao.saveProfile(UserProfile(wakeMinute = 0, bedMinute = 0))
+        val open = repo.createHabit(habit(), rule())
+        val secret = repo.createHabit(habit().copy(name = "Secret name", isPrivate = true), rule())
+        val done = repo.createHabit(habit().copy(name = "Already done"), rule())
+        repo.record(done, today, HabitLog(done, today, confirmed = true))
+        listOf(open, secret, done).forEach { c.reminders.deliver("habit-$it", "test-${System.nanoTime()}") }
+        Thread.sleep(1000)
+        val texts = manager.activeNotifications.map { it.notification.extras.getString("android.text") }.toSet()
+        assertEquals(setOf("Read", "You have a reminder waiting."), texts)
+
+        // During sleeping hours nothing is shown.
+        manager.cancelAll()
+        val minute = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+        dao.saveProfile(UserProfile(bedMinute = (minute - 60).mod(1440), wakeMinute = (minute + 60).mod(1440)))
+        c.reminders.deliver("habit-$open", "test-quiet")
+        Thread.sleep(500)
+        assertEquals(0, manager.activeNotifications.size)
+    }
 }

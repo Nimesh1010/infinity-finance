@@ -41,7 +41,7 @@ class TourTest {
                     "screen" -> HabitLog(id, date, value = if (good) 100.0 else 170.0)
                     else -> if (good) HabitLog(id, date, confirmed = true) else null
                 }
-                if (log != null) { if (key == "smoking") repo.confirmTrackerDay(tracker, date, true) else repo.dao.saveLog(log) }
+                if (log != null) { if (key == "smoking") repo.confirmTrackerDay(tracker, date, true) else repo.record(id, date, log) }
             }
         }
         val at = Instant.now().minus(Duration.ofDays(12))
@@ -61,6 +61,8 @@ class TourTest {
         val c = (rule.activity.application as InfinityApp).container
         seed(c)
         rule.waitFor("Daily discipline")
+        // Every habit is met on four days in five, so the average must sit well above half.
+        runBlocking { assertTrue(c.repository.dao.scoresNow().mapNotNull { it.score }.average() in 75.0..95.0) }
         rule.capture("10-today")
         rule.onNodeWithText("Planned recovery day", substring = true).let { runCatching { it.performScrollTo() } }
         rule.onNodeWithText("Focused work completed").performScrollTo()
