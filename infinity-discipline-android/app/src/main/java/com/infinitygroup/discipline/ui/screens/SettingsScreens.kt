@@ -151,7 +151,7 @@ private fun PinPad(onDigit: (String) -> Unit, onDelete: () -> Unit, onBiometric:
 
 @Composable
 private fun DigitKey(digit: String, onDigit: (String) -> Unit) {
-    Surface({ onDigit(digit) }, Modifier.size(72.dp), shape = CircleShape, color = LocalPalette.current.card) {
+    Surface({ onDigit(digit) }, Modifier.size(72.dp), shape = CircleShape, color = LocalPalette.current.card, contentColor = LocalPalette.current.text) {
         Box(contentAlignment = Alignment.Center) { Text(digit, style = MaterialTheme.typography.headlineMedium) }
     }
 }

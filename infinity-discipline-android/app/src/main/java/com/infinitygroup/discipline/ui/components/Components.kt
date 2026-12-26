@@ -145,8 +145,8 @@ fun Panel(
 ) {
     val shape = RoundedCornerShape(20.dp)
     val body: @Composable () -> Unit = { Column(Modifier.padding(padding), content = content) }
-    if (onClick == null) Surface(modifier.fillMaxWidth(), shape, LocalPalette.current.card, content = body)
-    else Surface(onClick, modifier.fillMaxWidth(), shape = shape, color = LocalPalette.current.card, content = body)
+    if (onClick == null) Surface(modifier.fillMaxWidth(), shape, LocalPalette.current.card, LocalPalette.current.text, content = body)
+    else Surface(onClick, modifier.fillMaxWidth(), shape = shape, color = LocalPalette.current.card, contentColor = LocalPalette.current.text, content = body)
 }
 
 @Composable

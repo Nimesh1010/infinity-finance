@@ -42,3 +42,9 @@ fun Rule.capture(name: String) {
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }
+
+/** Bottom navigation items are the selectable nodes, unlike section headings with the same words. */
+fun Rule.tab(text: String) {
+    onAllNodes(hasText(text) and isSelectable()).onLast().performClick()
+    waitForIdle()
+}

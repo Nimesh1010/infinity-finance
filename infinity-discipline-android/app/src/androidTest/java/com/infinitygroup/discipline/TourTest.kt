@@ -73,7 +73,7 @@ class TourTest {
         rule.waitFor("Final score")
         rule.tapIcon("Next day")
 
-        rule.tap("Habits"); rule.waitFor("Scoring weights"); rule.capture("20-habits")
+        rule.tab("Habits"); rule.waitFor("Scoring weights"); rule.capture("20-habits")
         rule.tap("Scoring weights"); rule.waitFor("Save weights"); rule.capture("21-weights"); rule.tapIcon("Back")
         rule.tap("Healthy eating"); rule.waitFor("Last five weeks"); rule.capture("22-habit-detail"); rule.tapIcon("Back")
         rule.tapIcon("New habit"); rule.waitFor("How is it measured?"); rule.capture("23-habit-new")
@@ -84,14 +84,14 @@ class TourTest {
         rule.tap("Save habit")
         rule.waitFor("Read before bed")
 
-        rule.tap("Progress"); rule.waitFor("Discipline score"); rule.capture("30-progress")
+        rule.tab("Progress"); rule.waitFor("Discipline score"); rule.capture("30-progress")
         rule.onNodeWithText("Habit completion").performScrollTo(); rule.capture("31-progress-habits")
         rule.onNodeWithText("How this is calculated").performScrollTo(); rule.capture("32-progress-urges")
 
-        rule.tap("Goals"); rule.waitFor("Save for a new laptop"); rule.capture("40-goals")
+        rule.tab("Goals"); rule.waitFor("Save for a new laptop"); rule.capture("40-goals")
         rule.tap("Save for a new laptop"); rule.waitFor("How is progress measured?"); rule.capture("41-goal-edit"); rule.tapIcon("Back")
 
-        rule.tap("Profile"); rule.waitFor("Appearance"); rule.capture("50-profile")
+        rule.tab("Profile"); rule.waitFor("Appearance"); rule.capture("50-profile")
         rule.tap("Notifications"); rule.waitFor("Morning start"); rule.capture("51-notifications"); rule.tapIcon("Back")
         rule.tap("Backup and restore"); rule.waitFor("Save a backup"); rule.capture("52-backup"); rule.tapIcon("Back")
         rule.tap("Personal details"); rule.waitFor("Daily rhythm"); rule.capture("53-personal"); rule.tapIcon("Back")
@@ -114,7 +114,7 @@ class TourTest {
         rule.tapIcon("Back"); rule.tapIcon("Back")
 
         rule.tap("Light"); rule.waitForIdle(); rule.capture("80-light-profile")
-        rule.tap("Today"); rule.waitFor("Daily discipline"); rule.capture("81-light-today")
+        rule.tab("Today"); rule.waitFor("Daily discipline"); rule.capture("81-light-today")
 
         // The lock covers the app after the PIN is set and a new session starts.
         runBlocking { c.lock.setPin("4821"); c.settings.setAutoLock(0); c.settings.setTheme(ThemeMode.DARK) }
